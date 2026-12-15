@@ -17,6 +17,8 @@ The project develops from a reliable ebook organizer into a personal academic li
 
 **Goal:** make repeated library maintenance predictable, efficient, and configurable.
 
+First development milestone: persistent profiles, bounded pending/review queues, partial-label merges, and backward-compatible workspace exports. Implemented on the development branch; release gates and further P1 work remain open.
+
 | Priority | Work item | Acceptance criteria |
 | --- | --- | --- |
 | P0 | Persistent library profile and taxonomy | Store a reusable hierarchy and scan preferences locally; enforce safe category paths. |

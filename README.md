@@ -95,6 +95,20 @@ python skills/personal-library-manager/scripts/library.py apply --plan "/path/to
 
 For subsequent scans, use `--previous` with an earlier inventory. PDF text samples are optional (`--sample-pages 2`); obtain user permission before extracting samples. Run any command with `--help` for its options.
 
+## v0.2.0 development preview
+
+On the development branch, persistent workspaces let you keep an agreed taxonomy, reading statuses and classification history across scans. The stable installation commands above still pin v0.1.0.
+
+```bash
+python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
+python skills/personal-library-manager/scripts/library.py refresh-workspace --workspace "/path/to/work"
+python skills/personal-library-manager/scripts/library.py pending --workspace "/path/to/work" --out "/path/to/work/batch.json"
+python skills/personal-library-manager/scripts/library.py merge-labels --workspace "/path/to/work" --updates "/path/to/work/updates.json"
+python skills/personal-library-manager/scripts/library.py catalog --workspace "/path/to/work" --out "/path/to/work/catalog.csv"
+```
+
+Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures. This feature is under development, not a released version.
+
 ## Safety and limitations
 
 - The CLI sends no requests to external metadata or AI services. An agent may process the local inventory; do not share private catalogs, book excerpts, or files without authorization.

@@ -4,7 +4,20 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 
 ## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.1.0...main)
 
+### Added (development)
+- Local workspace profiles with persistent user-defined taxonomy, PDF sampling preference, and classification batch size.
+- Workspace initialization, refresh, pending/review queues, and validated partial label merging.
+- Workspace-aware CSV, Obsidian and copy-plan commands; v0.1.0 explicit input commands remain supported.
+- Nine additional workspace regression tests, including migration and stale-category handling.
+
+### Changed
+- Reuse metadata by content hash and format across renames; update filename-derived titles to match each path.
+- Preserve historical classification labels even when a file is not seen.
+- Hold categories invalidated by taxonomy edits out of workspace copy plans.
+- Reject conflicting taxonomy paths and attempts to overwrite workspace/input files with generated reports; use temporary files for atomic JSON updates.
+
 ### Documentation
+- Documented persistent workspace workflow, migration, and classification batches.
 - Expanded English README and added Simplified Chinese README.
 - Added a milestone-based development roadmap and this changelog.
 - Clarified installation, explicit copy approval, privacy, and current limitations.

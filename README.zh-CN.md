@@ -95,6 +95,20 @@ python skills/personal-library-manager/scripts/library.py apply --plan "D:\Libra
 
 以上路径仅为示例。重复扫描可使用 `--previous` 指定旧清单；每条命令均可使用 `--help`。如需提取少量 PDF 文本，先征求用户同意，再使用 `--sample-pages 2`。
 
+## v0.2.0 开发预览
+
+开发分支新增持久化工作区，可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方稳定版安装命令仍固定为 v0.1.0。
+
+```powershell
+python skills/personal-library-manager/scripts/library.py init-workspace --root "D:\Books" --workspace "D:\LibraryWork"
+python skills/personal-library-manager/scripts/library.py refresh-workspace --workspace "D:\LibraryWork"
+python skills/personal-library-manager/scripts/library.py pending --workspace "D:\LibraryWork" --out "D:\LibraryWork\batch.json"
+python skills/personal-library-manager/scripts/library.py merge-labels --workspace "D:\LibraryWork" --updates "D:\LibraryWork\updates.json"
+python skills/personal-library-manager/scripts/library.py catalog --workspace "D:\LibraryWork" --out "D:\LibraryWork\catalog.csv"
+```
+
+Codex 根据待分类批次生成更新文件，已完成且未变化的书籍不必重新分类。低置信度与未分类书籍进入独立的审核队列；书籍改名或暂时缺失不会丢失历史标签。有关自定义分类、迁移和审核流程，请参阅[持久化工作区指南](skills/personal-library-manager/references/workspace.md)。此功能正在开发，尚未作为正式版本发布。
+
 ## 安全与局限性
 
 - CLI 不向外部 AI API 或元数据服务发送请求；Agent 可能读取本地清单。未经授权，不要上传私人书籍及其目录、摘录或笔记。

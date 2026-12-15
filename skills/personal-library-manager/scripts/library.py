@@ -10,8 +10,8 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
-
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -34,16 +34,17 @@ def read_json(path):
 def write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Exclusive creation is not required for caller-selected report destinations.
-    tmp = path.with_name(path.name + ".tmp")
-    with tmp.open("x", encoding="utf-8") as file:
-        json.dump(value, file, ensure_ascii=False, indent=2)
-        file.write("\n")
+    tmp = None
     try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=path.name + ".", suffix=".tmp", delete=False) as file:
+            tmp = Path(file.name)
+            json.dump(value, file, ensure_ascii=False, indent=2)
+            file.write("\n")
         os.replace(tmp, path)
-    except OSError:
-        tmp.unlink(missing_ok=True)
-        raise
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 
 def inside(path, root):
@@ -153,15 +154,37 @@ def metadata(path, pages):
 
 
 def group_files(inventory):
+    if not isinstance(inventory, dict) or not isinstance(inventory.get("files"), list):
+        raise ValueError("Inventory must contain a files list")
     groups = {}
+    paths = set()
     for entry in inventory["files"]:
-        sha = entry["sha256"]
-        if not SHA.fullmatch(sha):
+        if not isinstance(entry, dict):
+            raise ValueError("Invalid inventory record")
+        sha = entry.get("sha256")
+        path = entry.get("path")
+        if not isinstance(sha, str) or not SHA.fullmatch(sha):
             raise ValueError("Invalid inventory SHA-256")
+        if not isinstance(path, str) or not path or path in paths:
+            raise ValueError("Invalid or duplicate inventory path")
+        if not isinstance(entry.get("metadata"), dict):
+            raise ValueError("Invalid inventory metadata")
+        if type(entry.get("size_bytes")) is not int or entry["size_bytes"] < 0:
+            raise ValueError("Invalid inventory size")
+        if not isinstance(entry.get("format"), str) or "." + entry["format"] not in EXTENSIONS:
+            raise ValueError("Invalid inventory format")
+        paths.add(path)
         groups.setdefault(sha, []).append(entry)
     for records in groups.values():
         records.sort(key=lambda e: (e.get("path", "").casefold(), e.get("path", "")))
     return groups
+
+
+def validate_inventory_source(inventory, root):
+    if (not isinstance(inventory, dict) or inventory.get("schema") != 1
+            or inventory.get("source_root") != str(root)):
+        raise ValueError("Inventory has a different source or schema")
+    group_files(inventory)
 
 
 def scan(args):
@@ -169,13 +192,14 @@ def scan(args):
     if not root.is_dir():
         raise ValueError("Source is not a directory")
     out = outside(args.out, root)
-    prior = {}
+    cache = {}
     if args.previous:
         previous = read_json(args.previous)
-        if previous.get("source_root") != str(root):
-            raise ValueError("Previous inventory has a different source root")
-        if previous.get("sample_pages") == args.sample_pages:
-            prior = {x["path"]: x for x in previous["files"]}
+        validate_inventory_source(previous, root)
+        if previous.get("sample_pages") == args.sample_pages and not getattr(args, "reextract", False):
+            for entry in previous["files"]:
+                if isinstance(entry.get("metadata"), dict):
+                    cache[(entry["sha256"], entry["format"])] = entry["metadata"]
     files, errors = [], []
     def walk_error(exc):
         errors.append({"path": str(exc.filename or root), "error": str(exc)})
@@ -190,17 +214,23 @@ def scan(args):
             rel = p.relative_to(root).as_posix()
             try:
                 s1 = p.stat()
-                old = prior.get(rel, {})
-                # Always hash file bytes; reuse metadata only when hash matches.
+                # Always hash bytes, including renamed and newly discovered files.
                 sha = digest(p)
-                meta = old.get("metadata") if old.get("sha256") == sha else None
+                fmt = p.suffix.lower()[1:]
+                key = (sha, fmt)
+                meta = cache.get(key)
                 if meta is None:
                     meta = metadata(p, args.sample_pages)
+                else:
+                    meta = dict(meta)
+                    if meta.get("title_source") == "filename":
+                        meta["title"] = p.stem
                 s2 = p.stat()
                 if (s1.st_size, s1.st_mtime_ns) != (s2.st_size, s2.st_mtime_ns):
                     raise ValueError("File changed during scan; retry")
+                cache[key] = meta
                 files.append({"path": rel, "sha256": sha, "size_bytes": s2.st_size,
-                              "format": p.suffix.lower()[1:], "metadata": meta})
+                              "format": fmt, "metadata": meta})
             except (OSError, ValueError) as e:
                 errors.append({"path": rel, "error": str(e)})
     inv = {"schema": 1, "source_root": str(root), "sample_pages": args.sample_pages,
@@ -241,18 +271,217 @@ def validate_labels(labels):
             if key in label and (not isinstance(label[key], list)
                                  or not all(isinstance(x, str) for x in label[key])):
                 raise ValueError(f"{key} must be a list of strings")
+        for key in ("title", "language", "isbn", "evidence"):
+            if key in label and label[key] is not None and not isinstance(label[key], str):
+                raise ValueError(f"{key} must be a string or null")
+        if "year" in label and label["year"] is not None and type(label["year"]) not in (int, str):
+            raise ValueError("year must be an integer, string, or null")
     return labels["books"]
 
 
+# A workspace is explicit local state, separate from the immutable book source.
+WORKSPACE_FILES = {"profile": "profile.json", "inventory": "inventory.json",
+                   "labels": "classifications.json"}
+
+
+def workspace_paths(value):
+    directory = Path(value).expanduser().resolve()
+    if directory.exists() and not directory.is_dir():
+        raise ValueError("Workspace is not a directory")
+    paths = {key: directory / name for key, name in WORKSPACE_FILES.items()}
+    for path in paths.values():
+        if is_link(path):
+            raise ValueError(f"Workspace state must not be a symbolic link or junction: {path}")
+        if path.exists() and not path.is_file():
+            raise ValueError(f"Workspace state is not a file: {path}")
+    return directory, paths
+
+
+def validate_taxonomy(categories):
+    if not isinstance(categories, list) or not categories:
+        raise ValueError("Taxonomy must be a nonempty list of category paths")
+    seen = set()
+    prefixes = {}
+    canonical = []
+    for category in categories:
+        normalized = normalize_category(category)
+        if normalized[0].casefold() == "unclassified":
+            if normalized != ["Unclassified"]:
+                raise ValueError("Unclassified is a reserved review category")
+            continue
+        key = tuple(part.casefold() for part in normalized)
+        if key in seen:
+            raise ValueError(f"Duplicate or case-conflicting category: {normalized}")
+        seen.add(key)
+        for i in range(1, len(key) + 1):
+            prefix, original = key[:i], tuple(normalized[:i])
+            if prefixes.setdefault(prefix, original) != original:
+                raise ValueError(f"Case-conflicting taxonomy prefix: {normalized}")
+        canonical.append(normalized)
+    if not canonical:
+        raise ValueError("Taxonomy must contain at least one subject category")
+    return canonical
+
+
+def profile_root(profile, directory):
+    if not isinstance(profile, dict) or profile.get("schema") != 1:
+        raise ValueError("Unsupported workspace profile schema")
+    root = Path(profile["source_root"]).expanduser().resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Source is not a directory")
+    separate(root, directory)
+    validate_taxonomy(profile["taxonomy"])
+    if type(profile.get("sample_pages")) is not int or not 0 <= profile["sample_pages"] <= 4:
+        raise ValueError("sample_pages must be an integer from 0 to 4")
+    if type(profile.get("batch_size")) is not int or not 1 <= profile["batch_size"] <= 200:
+        raise ValueError("batch_size must be an integer from 1 to 200")
+    return root
+
+
+def category_allowed(category, profile):
+    return category == ["Unclassified"] or category in profile["taxonomy"]
+
+
+def load_workspace(value, require_inventory=True):
+    directory, paths = workspace_paths(value)
+    profile = read_json(paths["profile"])
+    root = profile_root(profile, directory)
+    labels = validate_labels(read_json(paths["labels"]))
+    inventory = None
+    if paths["inventory"].exists():
+        inventory = read_json(paths["inventory"])
+        validate_inventory_source(inventory, root)
+    elif require_inventory:
+        raise ValueError("Workspace needs an inventory; run refresh-workspace first")
+    return root, paths, profile, inventory, labels
+
+
+def init_workspace(args):
+    directory, paths = workspace_paths(args.workspace)
+    if paths["profile"].exists():
+        raise ValueError("Workspace already initialized; edit profile.json to change preferences")
+    root = Path(args.root).expanduser().resolve(strict=True)
+    taxonomy_path = (Path(args.taxonomy).expanduser() if args.taxonomy else
+                     Path(__file__).resolve().parent.parent / "references" / "default-taxonomy.json")
+    data = read_json(taxonomy_path)
+    if not isinstance(data, dict) or "categories" not in data:
+        raise ValueError("Taxonomy file must contain a categories list")
+    taxonomy = validate_taxonomy(data["categories"])
+    profile = {"schema": 1, "source_root": str(root), "taxonomy": taxonomy,
+               "sample_pages": args.sample_pages, "batch_size": args.batch_size}
+    profile_root(profile, directory)
+    # Support adoption of the v0.1.0 working directory without replacing its state.
+    if paths["inventory"].exists():
+        existing = read_json(paths["inventory"])
+        validate_inventory_source(existing, root)
+    if paths["labels"].exists():
+        validate_labels(read_json(paths["labels"]))
+    else:
+        write_json(paths["labels"], {"books": {}})
+    write_json(paths["profile"], profile)
+    print(f"Initialized workspace: {directory}")
+
+
+def queue_state(inventory, labels, profile):
+    groups = group_files(inventory)
+    pending, review = [], []
+    for sha, entries in groups.items():
+        label = labels.get(sha, {})
+        category = label.get("category")
+        if category is None:
+            reason, queue = "missing_classification", pending
+        elif not category_allowed(category, profile):
+            reason, queue = "taxonomy_changed", pending
+        elif category == ["Unclassified"] or label.get("confidence", "low") == "low":
+            reason, queue = "low_confidence_or_unclassified", review
+        else:
+            continue
+        queue.append({"sha256": sha, "paths": [e["path"] for e in entries],
+                      "metadata": entries[0]["metadata"], "existing_label": label, "reason": reason})
+    return pending, review
+
+
+def refresh_workspace(args):
+    root, paths, profile, old, labels = load_workspace(args.workspace, require_inventory=False)
+    old_hashes = set(group_files(old)) if old else set()
+    old_paths = {e["path"]: e["sha256"] for e in old["files"]} if old else {}
+    scan(argparse.Namespace(root=root, out=paths["inventory"],
+                            previous=paths["inventory"] if old else None,
+                            sample_pages=profile["sample_pages"], reextract=args.reextract))
+    inventory = read_json(paths["inventory"])
+    hashes = set(group_files(inventory))
+    new_paths = {e["path"]: e["sha256"] for e in inventory["files"]}
+    pending, review = queue_state(inventory, labels, profile)
+    # Not-seen hashes are not confirmed deletions, especially if there are scan errors.
+    print(f"New hashes: {len(hashes - old_hashes)}; retained: {len(hashes & old_hashes)}; "
+          f"not seen: {len(old_hashes - hashes)}; pending: {len(pending)}; review: {len(review)}. "
+          "Existing labels retained.")
+    print(f"New paths: {len(new_paths.keys() - old_paths.keys())}; "
+          f"not-seen paths: {len(old_paths.keys() - new_paths.keys())}; "
+          f"changed content paths: {sum(old_paths[p] != new_paths[p] for p in old_paths.keys() & new_paths.keys())}.")
+
+
+def safe_report(path, root, protected=()):
+    out = outside(path, root)
+    if out in {Path(p).resolve() for p in protected}:
+        raise ValueError("Output must not overwrite a workspace or input data file")
+    return out
+
+
+def pending_queue(args):
+    root, paths, profile, inventory, labels = load_workspace(args.workspace)
+    pending, review = queue_state(inventory, labels, profile)
+    queue = review if args.review else pending
+    if args.offset < 0:
+        raise ValueError("Offset must not be negative")
+    result = {"schema": 1, "pending_total": len(pending), "review_total": len(review),
+              "queue": "review" if args.review else "pending", "offset": args.offset,
+              "batch_size": profile["batch_size"], "scan_errors": len(inventory.get("errors", [])),
+              "taxonomy": profile["taxonomy"],
+              "selected": queue[args.offset:args.offset + profile["batch_size"]]}
+    if args.out:
+        write_json(safe_report(args.out, root, paths.values()), result)
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def merge_labels(args):
+    _, paths, profile, inventory, labels = load_workspace(args.workspace)
+    updates = validate_labels(read_json(args.updates))
+    present = set(group_files(inventory))
+    merged = dict(labels)
+    for sha, patch in updates.items():
+        if sha not in present:
+            raise ValueError(f"Update references hash not present in inventory: {sha}")
+        if "category" in patch and not category_allowed(patch["category"], profile):
+            raise ValueError(f"Category is not in current taxonomy: {patch['category']!r}")
+        # A partial patch must never reset the existing reading status or metadata.
+        merged[sha] = {**labels.get(sha, {}), **patch}
+    data = {"books": merged}
+    validate_labels(data)
+    write_json(paths["labels"], data)
+    print(f"Merged {len(updates)} label updates; retained {len(merged)} total historical labels.")
+
 def get_records(args):
-    inv = read_json(args.inventory)
-    labels = validate_labels(read_json(args.labels))
+    if args.workspace:
+        if args.inventory or args.labels:
+            raise ValueError("Use --workspace or --inventory with --labels, not both")
+        _, _, profile, inv, labels = load_workspace(args.workspace)
+    else:
+        if not args.inventory or not args.labels:
+            raise ValueError("Use --workspace or provide both --inventory and --labels")
+        inv = read_json(args.inventory)
+        labels = validate_labels(read_json(args.labels))
+        profile = None
     groups = group_files(inv)
     records = []
     for sha, entries in groups.items():
         first = entries[0]
         meta = first["metadata"]
         label = labels.get(sha, {})
+        if profile and not category_allowed(label.get("category", ["Unclassified"]), profile):
+            # A configuration change invalidates the effective classification, not its history.
+            label = {**label, "category": ["Unclassified"], "confidence": "low"}
         record = {"sha256": sha, "paths": [x["path"] for x in entries],
                   "size_bytes": first["size_bytes"], "format": first["format"],
                   "title": label.get("title") or meta.get("title", ""),
@@ -272,14 +501,32 @@ def csv_cell(v):
     return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) else text
 
 
+def report_output(args, path, root):
+    if args.workspace:
+        _, paths = workspace_paths(args.workspace)
+        protected = paths.values()
+    else:
+        protected = (args.inventory, args.labels)
+    return safe_report(path, root, protected)
+
+
 def catalog(args):
     root, records = get_records(args)
-    out = outside(args.out, root)
+    out = report_output(args, args.out, root)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDS)
-        writer.writeheader()
-        writer.writerows({k: csv_cell(r[k]) for k in FIELDS} for r in records)
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8-sig", newline="",
+                                         dir=out.parent, prefix=out.name + ".", suffix=".tmp",
+                                         delete=False) as f:
+            tmp = Path(f.name)
+            writer = csv.DictWriter(f, fieldnames=FIELDS)
+            writer.writeheader()
+            writer.writerows({k: csv_cell(r[k]) for k in FIELDS} for r in records)
+        os.replace(tmp, out)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
     print(f"Exported {len(records)} distinct books to {out}")
 
 
@@ -293,7 +540,7 @@ def portable_name(name, sha):
 
 def obsidian(args):
     root, records = get_records(args)
-    out = outside(args.out_dir, root)
+    out = report_output(args, args.out_dir, root)
     if out.exists() and any(out.iterdir()):
         raise ValueError("Obsidian export directory must be empty")
     out.mkdir(parents=True, exist_ok=True)
@@ -331,7 +578,10 @@ def plan(args):
     root, records = get_records(args)
     dest = Path(args.destination).expanduser().resolve()
     separate(root, dest)
-    out = outside(args.out, root)
+    if args.workspace:
+        directory, _ = workspace_paths(args.workspace)
+        separate(directory, dest)
+    out = report_output(args, args.out, root)
     if inside(out, dest):
         raise ValueError("Write the plan outside the destination")
     ops, review = [], []
@@ -418,12 +668,35 @@ def main():
     p.add_argument("--root", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--previous")
+    p.add_argument("--reextract", action="store_true", help="Ignore cached metadata")
     p.add_argument("--sample-pages", type=int, choices=range(0, 5), default=0)
     p.set_defaults(func=scan)
+    p = sub.add_parser("init-workspace", help="Set up persistent, local library preferences")
+    p.add_argument("--root", required=True)
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--taxonomy", help="JSON file with a categories list")
+    p.add_argument("--sample-pages", type=int, choices=range(0, 5), default=0)
+    p.add_argument("--batch-size", type=int, default=25)
+    p.set_defaults(func=init_workspace)
+    p = sub.add_parser("refresh-workspace", help="Rescan while preserving classifications")
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--reextract", action="store_true")
+    p.set_defaults(func=refresh_workspace)
+    p = sub.add_parser("pending", help="Export a bounded classification or review queue")
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--review", action="store_true")
+    p.add_argument("--offset", type=int, default=0)
+    p.add_argument("--out", help="Write JSON instead of printing it")
+    p.set_defaults(func=pending_queue)
+    p = sub.add_parser("merge-labels", help="Validate and merge new or revised book labels")
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--updates", required=True)
+    p.set_defaults(func=merge_labels)
     for command, func in (("catalog", catalog), ("obsidian", obsidian), ("plan", plan)):
         p = sub.add_parser(command)
-        p.add_argument("--inventory", required=True)
-        p.add_argument("--labels", required=True)
+        p.add_argument("--workspace")
+        p.add_argument("--inventory")
+        p.add_argument("--labels")
         p.add_argument("--out-dir" if command == "obsidian" else "--out", required=True)
         if command == "plan":
             p.add_argument("--destination", required=True)
