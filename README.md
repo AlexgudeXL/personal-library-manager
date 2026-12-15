@@ -115,6 +115,10 @@ python skills/personal-library-manager/scripts/library.py catalog --workspace "/
 
 Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures.
 
+### Dual scan modes (v0.2.2 development)
+
+In the development checkout, explicitly use `refresh-workspace --workspace WORK --scan-mode fast` to reuse matching local file-stat evidence. Strict SHA-256 remains the default. Legacy or changed files and missing file IDs fall back to hashing; fast mode is not cryptographic verification. Use a strict refresh before approving organization. Copy preflight checks actual bytes of selected sources and skipped duplicates. See the [workspace guide](skills/personal-library-manager/references/workspace.md#dual-scan-modes-v022-development) and [benchmark guide](benchmarks/README.md).
+
 ### Optional bibliographic tools
 
 ```bash

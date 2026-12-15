@@ -37,12 +37,13 @@ Implemented in v0.2.0:
 - [x] Review cross-platform CI; validate 10,000-book workloads and small-copy tests on Linux and Windows.
 - [ ] Continue a real-library pilot and optional live metadata validation separately.
 
-## v0.2.2 — Dual Scan Modes (planned)
+## v0.2.2 — Dual Scan Modes (development)
 
-- Explicit opt-in fast scanning: reuse a previous hash only when file identity and stat evidence agree.
-- Strict scanning stays the default, including a full rehash of every file; copy preflight always verifies actual content.
-- Conservative cache compatibility and fallback for renamed, changed, replaced or legacy records.
-- Scan counters and strict-versus-fast benchmarks; record performance without promising a fixed speedup.
+- [x] Explicit opt-in fast scanning: reuse a previous hash only when file identity and stat evidence agree.
+- [x] Strict scanning stays the default, including a full rehash of every file; copy preflight always verifies actual content.
+- [x] Conservative cache compatibility and fallback for renamed, changed, replaced or legacy records.
+- [x] Scan counters and strict-versus-fast benchmarks; record performance without promising a fixed speedup.
+- [ ] Validate on Windows using the same 10,000-book workload, review cross-platform CI, and evaluate real-library file sizes.
 
 ## v0.3.0 — Personal Learning Assistant (planned)
 

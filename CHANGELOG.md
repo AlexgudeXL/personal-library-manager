@@ -4,6 +4,14 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 
 ## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.1...main)
 
+### Added (v0.2.2 development)
+- Opt-in fast scan mode for trusted local collections; strict SHA-256 remains default.
+- Conservative same-path stat signatures, legacy and missing-identity fallback, explicit computed/cached provenance and scan counters.
+- Benchmark scan-mode comparison and regression coverage for cache invalidation, old records and copy refusal.
+
+### Changed
+- Copy preflight verifies skipped duplicate sources as well as selected sources. No copy approval or original-file protection is removed.
+
 ## [0.2.1](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.1) — 2026-12-15
 
 ### Added
