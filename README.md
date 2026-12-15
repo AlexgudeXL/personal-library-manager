@@ -20,7 +20,7 @@ The agent handles semantic classification; a small local Python program handles 
 | Exact duplicates | Group byte-identical files by SHA-256, regardless of filename. |
 | Personal catalog | Export a CSV with bibliographic fields, categories, tags, and reading statuses. |
 | Obsidian | Generate separate Markdown reading-note files with YAML frontmatter. |
-| Incremental scans | Reuse metadata for unchanged files, verifying file content with hashes. |
+| Incremental scans | Strict SHA-256 by default; opt-in fast mode reuses hashes when local file-stat evidence matches. |
 | Safe organization | Preview a copy plan, hold uncertain labels for review, never overwrite conflicting files, and preserve the source collection. |
 
 ## Install in Codex
@@ -30,7 +30,7 @@ Requires Git and Python 3.10+; Python 3.12 is also tested. The following command
 ### Windows (PowerShell)
 
 ```powershell
-git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +39,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -103,7 +103,7 @@ For subsequent scans, use `--previous` with an earlier inventory. PDF text sampl
 
 ## Persistent workspaces (v0.2.0)
 
-Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.1.
+Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.2.
 
 ```bash
 python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
@@ -115,9 +115,11 @@ python skills/personal-library-manager/scripts/library.py catalog --workspace "/
 
 Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures.
 
-### Dual scan modes (v0.2.2 development)
+### Dual scan modes (v0.2.2)
 
-In the development checkout, explicitly use `refresh-workspace --workspace WORK --scan-mode fast` to reuse matching local file-stat evidence. Strict SHA-256 remains the default. Legacy or changed files and missing file IDs fall back to hashing; fast mode is not cryptographic verification. Use a strict refresh before approving organization. Copy preflight checks actual bytes of selected sources and skipped duplicates. See the [workspace guide](skills/personal-library-manager/references/workspace.md#dual-scan-modes-v022-development) and [benchmark guide](benchmarks/README.md).
+Explicitly use `refresh-workspace --workspace WORK --scan-mode fast` to reuse matching local file-stat evidence. Strict SHA-256 remains the default. Legacy or changed files and missing file IDs fall back to hashing; fast mode is not cryptographic verification. Use a strict refresh before approving organization. Copy preflight checks actual bytes of selected sources and skipped duplicates. See the [workspace guide](skills/personal-library-manager/references/workspace.md#dual-scan-modes-v022) and [benchmark guide](benchmarks/README.md).
+
+**Example benchmark:** on a contributor's Windows/Python 3.11.2 machine, a single 10,000-book synthetic comparison measured unchanged refresh at 31.69 s (strict) vs 5.54 s (fast), and incremental refresh at 30.01 s vs 6.16 s — approximately 82.5% and 79.5% less elapsed time. Both preserved 10,000 labels. Results depend on hardware, filesystem and file sizes; the ~41 MB fixture set does not represent a real PDF library. See [reproducible benchmarks](benchmarks/README.md).
 
 ### Optional bibliographic tools
 

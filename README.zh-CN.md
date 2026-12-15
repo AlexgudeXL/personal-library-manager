@@ -30,7 +30,7 @@ Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提�
 ### Windows（PowerShell）
 
 ```powershell
-git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +39,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -103,7 +103,7 @@ python skills/personal-library-manager/scripts/library.py apply --plan "D:\Libra
 
 ## 持久化工作区（v0.2.0）
 
-持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.2.1。
+持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.2.2。
 
 ```powershell
 python skills/personal-library-manager/scripts/library.py init-workspace --root "D:\Books" --workspace "D:\LibraryWork"
@@ -127,9 +127,11 @@ python skills/personal-library-manager/scripts/library.py filename-preview --wor
 
 同一 ISBN、共享作品 ID、规范化书名与完整作者信息可用于提示可能的版本或译本关系，但不能作为自动删除文件的依据。复制计划支持 `--naming original|title|author-title`，实际复制可通过 `--log` 生成新的 JSONL 操作记录，原书不被重命名或删除。完整说明见[元数据增强及文件命名指南](skills/personal-library-manager/references/enrichment.md)。
 
-## 双扫描模式（v0.2.2 开发版）
+## 双扫描模式（v0.2.2）
 
-开发分支可显式使用 `refresh-workspace --workspace WORK --scan-mode fast` 复用符合条件的本地文件属性和历史哈希。默认依然是严格 SHA-256 扫描。`--scan-mode strict` 可随时完整校验，旧版记录、变更文件、缺少可用文件标识等情况下重新哈希。快速模式不等于完整内容校验；建议批准整理计划前先严格刷新。复制前独立验证被选中的源文件与计划跳过的重复文件。详见[工作区说明](skills/personal-library-manager/references/workspace.md)和[基准测试指南](benchmarks/README.md)。
+可显式使用 `refresh-workspace --workspace WORK --scan-mode fast` 复用符合条件的本地文件属性和历史哈希。默认依然是严格 SHA-256 扫描。`--scan-mode strict` 可随时完整校验，旧版记录、变更文件、缺少可用文件标识等情况下重新哈希。快速模式不等于完整内容校验；建议批准整理计划前先严格刷新。复制前独立验证被选中的源文件与计划跳过的重复文件。详见[工作区说明](skills/personal-library-manager/references/workspace.md)和[基准测试指南](benchmarks/README.md)。
+
+**性能实测示例：** Windows/Python 3.11.2 上的单次 10,000 本模拟书籍对比测试中，无变化刷新由 31.69 秒缩短至 5.54 秒，增量刷新由 30.01 秒缩短至 6.16 秒，耗时分别降低约 82.5% 与 79.5%；两种模式均保留了 10,000 条分类记录。约 41 MB 的模拟文件不代表真实 PDF 书库，同一硬件和文件系统上的实际结果仍可能波动。[复现测试](benchmarks/README.md)。
 
 ## 安全与局限性
 

@@ -46,7 +46,7 @@ python scripts/library.py pending --workspace "WORK" --out "WORK/batch.json"
 
 Strict refresh (the default) verifies every file's bytes with SHA-256; it reuses metadata when the hash, format and sample setting match, including after a rename. Filename-derived titles follow the currently scanned filenames. No historical label is removed if a file is absent.
 
-### Dual scan modes (v0.2.2 development)
+### Dual scan modes (v0.2.2)
 
 ```bash
 python scripts/library.py refresh-workspace --workspace "WORK" --scan-mode strict

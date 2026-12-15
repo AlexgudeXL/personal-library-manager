@@ -130,9 +130,9 @@ extrapolate these measurements to large real PDFs or interpret them as
 classification accuracy.
 
 
-## Compare strict and fast scanning | 双模式对比（v0.2.2 development）
+## Compare strict and fast scanning | 双模式对比（v0.2.2）
 
-The development checkout accepts an independent `--scan-mode strict|fast` option.
+The v0.2.2 release accepts an independent `--scan-mode strict|fast` option.
 The default is strict; the `--profile fast` option remains a fixture profile,
 not a scan mode.
 
@@ -161,4 +161,24 @@ stat calls passed both 10,000-book runs. Strict vs fast elapsed seconds:
 initial 2.47 vs 2.36, unchanged 2.06 vs 1.62, incremental 2.20 vs 1.49.
 The incremental scan reduced freshly hashed bytes from 41,556,742 to
 1,222,166. A previous trial showed weaker wall-clock improvement, so these
-single-run figures are illustrative. Windows v0.2.2 performance is pending.
+single-run figures are illustrative.
+
+
+### Windows v0.2.2 comparison | Windows 双模式实测
+
+Contributor-reported single runs on Windows with Python 3.11.2:
+
+| Stage | Strict | Fast | Reduction |
+|---|---:|---:|---:|
+| Initial scan | 33.18 s | 23.18 s | Not attributable to cache (both hash all files) |
+| Unchanged refresh | 31.69 s | 5.54 s | 82.5% (5.72×) |
+| Incremental refresh | 30.01 s | 6.16 s | 79.5% (4.87×) |
+| Unchanged hashes computed | 10,100 | 0 | 100% |
+| Incremental hashes computed | 10,200 | 300 | 97.1% |
+
+Both runs passed the same deterministic workload (10,000 distinct
+books, 10,100 initial files, about 41 MB), retaining 10,000 labels and
+reporting 200 pending hashes. A separate 25-book fast-mode copy
+verification was reported as passed. These are observed single-run
+measurements, not a promised speedup or evidence of semantic accuracy;
+fast mode does not cryptographically validate cached files.
