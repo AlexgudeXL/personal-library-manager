@@ -2,12 +2,38 @@
 
 Notable changes are recorded here. This project follows semantic versioning; pre-1.0 interfaces may evolve, with migration guidance when persisted formats change.
 
-## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.1.0...main)
+## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.0...main)
+
+## [0.2.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.0) — 2026-12-15
+
+### Added
+- Local workspace profiles with persistent user-defined taxonomy, PDF sampling preference, and classification batch size.
+- Workspace initialization, refresh, pending/review queues, and validated partial label merging.
+- Workspace-aware CSV, Obsidian and copy-plan commands; v0.1.0 explicit input commands remain supported.
+- Nine additional workspace regression tests, including migration and stale-category handling.
+- Checksum-validated ISBN extraction and optional approved Open Library lookup, with local caching, conflict suggestions and per-field provenance.
+- Review-only edition/translation candidate reports based on ISBN, shared work identifiers, and normalized title-author evidence.
+- Portable filename previews and naming styles for copy plans; optional exclusive JSONL copy operation records.
+- Ten metadata, relationship, network-safety and file-operation tests with mocked provider responses (26 tests total).
+- A reproducible synthetic workspace benchmark for incremental scans, renames, changed content and classification queue size.
+
+### Changed
+- Reuse metadata by content hash and format across renames; update filename-derived titles to match each path.
+- Preserve historical classification labels even when a file is not seen.
+- Hold categories invalidated by taxonomy edits out of workspace copy plans.
+- Reject conflicting taxonomy paths and attempts to overwrite workspace/input files with generated reports; use temporary files for atomic JSON updates.
 
 ### Documentation
+- Documented persistent workspace workflow, migration, classification batches, optional online metadata consent, naming and operation logging.
 - Expanded English README and added Simplified Chinese README.
 - Added a milestone-based development roadmap and this changelog.
 - Clarified installation, explicit copy approval, privacy, and current limitations.
+
+### Validation and known limitations
+- 26 automated tests passed locally; the development PR passed all six OS/Python CI combinations.
+- On 500 synthetic files, renaming 10, changing 10 and adding 10 produced 20 pending hashes while preserving 500 prior labels. This is not a benchmark of model accuracy or PDF/OCR throughput.
+- Live Open Library endpoint format was inspected on a public identifier; Python client tests mock provider responses. Real-library migration and a live client pilot remain to be checked.
+- Relationship reports are suggestions, not proof of edition identity. The default remains non-destructive copy-only; copy logs do not implement automatic rollback.
 
 ## [0.1.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.1.0) — 2026-12-15
 

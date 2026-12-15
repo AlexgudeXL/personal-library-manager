@@ -13,21 +13,20 @@ The project develops from a reliable ebook organizer into a personal academic li
 - [x] Reviewable copy plan, collision detection, and source integrity checks.
 - [x] Local integration tests and multi-platform CI.
 
-## v0.2.0 — Advanced Library Management (in development)
+## v0.2.0 — Advanced Library Management
 
 **Goal:** make repeated library maintenance predictable, efficient, and configurable.
 
-| Priority | Work item | Acceptance criteria |
-| --- | --- | --- |
-| P0 | Persistent library profile and taxonomy | Store a reusable hierarchy and scan preferences locally; enforce safe category paths. |
-| P0 | Incremental classification state | Preserve labels and reading statuses across scans and renames; queue only new or stale classifications and surface review items separately. |
-| P0 | Workspace validation and reporting | Keep inventory/labels outside the source, report scan changes and errors, reject invalid data without silently modifying it. |
-| P1 | Metadata enrichment | Optional, consent-based ISBN lookup; retain provenance and handle unavailable or conflicting metadata. |
-| P1 | Edition and translation candidates | Suggest relationships for manual review without automatically deleting or merging different editions. |
-| P1 | File naming suggestions and operation log | Preview portable names and record copy outcomes; evaluate safe rollback without touching source files. |
-| P1 | Larger-library performance | Benchmark metadata reuse and bounded classification batches on synthetic and authorized collections. |
+Implemented in v0.2.0:
 
-**Release gates:** pass existing and new unit/integration tests, cross-platform CI, privacy/safety regression checks, and a real-library pilot. Verify migration from v0.1.0. Document known limitations.
+- [x] Persistent profile, taxonomy, incremental classification state, bounded pending/review queues.
+- [x] Workspace-aware CSV, Obsidian and copy plan, plus compatible v0.1.0 migration.
+- [x] Consent-based ISBN lookup with validation, local cache and field-level provenance.
+- [x] Review-only edition and translation candidates.
+- [x] Standardized filename proposals and optional JSONL copy logs.
+- [x] Synthetic workspace benchmark and 26 local automated tests.
+
+**Follow-up validation and maintenance:** run a representative real-library migration and repeat-refresh pilot, verify optional live Python ISBN queries, and evaluate performance on large PDF collections. Automated migration/provider tests use synthetic data and mocked responses. Continue to treat uncertain book relationships as review candidates. Automatic rollback remains outside this release.
 
 ## v0.3.0 — Personal Learning Assistant (planned)
 
