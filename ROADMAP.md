@@ -52,7 +52,10 @@ Implemented in v0.2.0:
 - [x] Phase 2: evidence-based difficulty rubric, prerequisite suggestions, topics and background; independent validated assessments with bounded pending/review queues.
 - [x] Phase 3: explicit user knowledge profile, prerequisite-aware path previews and saved reading lists, unresolved goal reporting, live readiness, optional review-date due queries (no background notifications).
 - [x] Phase 4: date-filtered reading statistics, Obsidian dashboard and reciprocal book/topic/plan links, manifest-guarded safe refresh.
-- [ ] Phase 5: real-library pilot, cross-platform validation, documentation review and release.
+- [ ] Phase 5: final validation and release.
+  - [x] 86 local automated tests; Linux 10,000-book legacy strict/fast and learning benchmarks, 25-book verified copying, actual v0.2.2 synthetic compatibility check.
+  - [ ] Latest cross-platform CI and contributor Windows benchmark.
+  - [ ] Small real-library/Obsidian pilot and final release approval.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
 

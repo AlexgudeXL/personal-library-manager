@@ -25,6 +25,14 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - A standalone Markdown/Obsidian dashboard, SHA-256-named book cards, reciprocal assessed-topic links and saved-plan pages.
 - Manifest-guarded repeat export: only unchanged managed notes update, edited/unmanaged/stale files are preserved; linked destinations and malformed manifests are refused. Private session notes and source paths are omitted.
 
+### Validation and fixes (v0.3.0 Phase 5 development)
+- Added a reproducible 10–10,000-book learning workflow benchmark with optional static synthetic Obsidian demo vault.
+- Protect report destinations that overlap workspace/input paths, including descendants of absent reserved state filenames.
+- All 86 local automated tests passed; legacy 10,000-book mixed strict/fast runs and 25-book verified copying passed.
+- Linux 10,000-book learning benchmark passed all invariants (20,003 generated Markdown notes, exact source and export hashes, manual-note protection, explicit knowledge confirmation).
+- Verified synthetic compatibility with the actual GitHub v0.2.2 release source by Git blob hash. New learning data survives an old-version refresh; no migration required.
+- Windows/Obsidian pilot and latest cross-platform CI remain release gates; see benchmarks/RELEASE_CHECKLIST.md.
+
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 
 ### Added
