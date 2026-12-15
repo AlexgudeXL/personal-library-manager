@@ -2,7 +2,20 @@
 
 Notable changes are recorded here. This project follows semantic versioning; pre-1.0 interfaces may evolve, with migration guidance when persisted formats change.
 
-## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.0...main)
+## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.1...main)
+
+## [0.2.1](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.1) — 2026-12-15
+
+### Added
+- A deterministic synthetic dataset generator and end-to-end benchmark suite for 10–10,000 distinct books.
+- Multilingual paths, exact duplicate copies, synthetic EPUB metadata and intentionally malformed EPUBs; a separate fast placeholder profile.
+- Verified workspace, queue, catalog and copy-plan invariants, optional copy integrity checks, JSON timing reports, documentation and smoke regression tests. No new runtime dependencies or changes to the skill's CLI.
+
+### Validation
+- 29 local automated tests passed. All six CI matrix combinations succeeded across the push and PR runs; each run had one cancelled job and no failing test assertions.
+- Mixed synthetic workloads up to 10,000 unique books passed on Linux and on a contributor's Windows/Python 3.11.2 machine; both also passed 25-book copy verification.
+- The Windows 10,000-book scan and refresh times were 42.65 s and 39.86 s (one run, approximately 41 MB of fixtures). This is a baseline, not a promised performance result.
+- Real PDF throughput, semantic classification and live ISBN enrichment require separate validation.
 
 ## [0.2.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.0) — 2026-12-15
 

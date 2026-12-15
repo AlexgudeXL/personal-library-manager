@@ -1,0 +1,130 @@
+# Reproducible benchmarks | 可复现基准测试
+
+These tools run locally on entirely fictional fixtures. They do **not** download,
+scan or modify your personal books, contact metadata providers, or call an LLM.
+Python 3.10+ is required; the new suite uses only the standard library.
+
+这些工具只处理程序生成的虚构书籍，不需要下载真实书籍、不读取个人书库，
+不访问网络，也不调用 AI 模型。使用 Python 3.10+，无需额外依赖。
+
+## Quick start | 快速开始
+
+Run from the repository root:
+
+```sh
+python benchmarks/run_benchmark.py --books 25 --copy
+python benchmarks/run_benchmark.py --books 100
+python benchmarks/run_benchmark.py --books 1000
+python benchmarks/run_benchmark.py --books 10000 --report benchmark-10000.json
+```
+
+The report is JSON (schema 1). It includes OS, Python version, fixture profile,
+initial distinct hashes, physical file count, bytes, counts and per-stage
+wall-clock seconds. A report path must be new; its parent must exist.
+The default workload is 100 distinct books. Valid sizes are 10–10,000.
+
+All generated books and workspace data are confined to a fresh temporary directory
+and removed automatically; only a requested report remains. By default the
+suite previews organization without copying. With `--copy`, it explicitly
+applies that generated plan to a separate temporary destination, verifies SHA-256
+and checks the source tree was unchanged. This option never applies a plan to
+your actual library.
+
+默认使用临时目录，结束后自动清理；只有显式指定的 JSON 报告会保留。
+`--copy` 仅对临时模拟书库执行复制及哈希验证，绝不操作真实书库。
+文件数量按不同哈希计数，此外会额外生成少量字节完全相同的副本。
+
+## Profiles | 数据类型
+
+| Profile | Purpose | Contents |
+|---|---|---|
+| `mixed` (default) | metadata parsing + workflow | 20% small EPUB metadata fixtures, 20% intentionally malformed EPUBs, 60% MOBI-extension byte placeholders |
+| `fast` | hashing and queue overhead | MOBI-extension byte placeholders only |
+
+Both profiles contain deterministic English, simplified Chinese and French
+names, distinct SHA-256 values, subfolders, and exact duplicates. The EPUB
+fixtures contain fictional titles, languages and authors, rather than copyrighted
+content. Placeholder MOBI files are **not readable ebooks**; the malformed EPUBs
+are deliberate. Neither profile exercises PDF parsing, OCR, real ISBN lookup,
+edition/translation detection or AI category prediction.
+
+两种模式均使用确定性数据、三语名称、多层目录、精确重复文件。
+`mixed` 使用小型 EPUB 元数据样本及损坏样本检查回退逻辑；
+`fast` 只测试哈希与队列开销。占位 MOBI 并非可阅读的电子书。
+不会伪造真实出版物或 ISBN，也不测试真实 ISBN 查询。
+
+## What is checked | 验证内容
+
+1. Generate fixtures and an independent manifest containing expected hashes.
+2. Initialize workspace and check every scanned path/hash, exact duplicate groups,
+   EPUB metadata and malformed-file fallback.
+3. Confirm initial pending queue and bounded batch size; inject known fixture
+   labels (including one deliberately uncertain book).
+4. Refresh unchanged files and verify labels and queue state.
+5. Rename, modify and add distinct books; check pending hashes and historical
+   labels. Each mutation group is 10% of the initial unique count, capped at 100.
+6. Verify the CSV catalog, eligible copy operations, items held for review,
+   and absence of destination files after preview.
+7. Optionally copy synthetic books and verify destination hashes, copy log,
+   and every source path/hash.
+
+A failed invariant or CLI invocation returns a nonzero exit code.
+Timings include CLI process startup and disk I/O, and are not pass/fail thresholds.
+Run comparable workloads on the same hardware, preferably several times without
+other heavy tasks; the suite does not flush OS file caches. Small synthetic files
+are not representative of real multi-megabyte PDFs. A passing workload is not an
+accuracy score for semantic classification. The recorded classifications are
+known fixtures injected by the benchmark.
+
+测试失败时退出码非零；时间仅作为度量，不作为跨机器的通过阈值。
+同一硬件、相同模式与规模下多次运行，才适合比较性能变化。
+预置分类标签仅测试持久化与管理逻辑，不是 AI 语义分类准确率。
+
+## Keep a synthetic library for manual experimentation | 保留模拟书库
+
+```sh
+python benchmarks/generate_dataset.py --output synthetic-library --books 100 --profile mixed
+```
+
+The output directory must not already exist. It contains `books/` and
+`manifest.json` outside that source tree. Use the new `books/` as the source and
+a separate work/destination directory if manually testing the skill. The
+manifest is ground truth for fixtures, not evidence of real book identities.
+Do not commit generated data or reports containing personal information.
+
+## Existing v0.2.0 benchmark
+
+`python benchmarks/benchmark_workspace.py --books 500` remains available as a
+small incremental-workspace microbenchmark for comparison with v0.2.0.
+
+## Initial development results | 初次开发测试
+
+One local Linux/Python 3.12 run of the mixed profile passed at 25, 100, 1,000
+and 10,000 distinct fixtures; the 25-book run also verified actual synthetic
+copies. At 10,000 distinct books (10,100 initial files, about 41 MB), the suite
+preserved 10,000 historical labels and correctly identified 200 new or changed
+hashes after renaming, modifying and adding 100 files each. These results
+demonstrate workflow correctness at this scale, not real PDF throughput or
+model classification accuracy. Cross-platform smoke checks run with the
+project's existing test matrix.
+
+
+## Windows baseline | Windows 性能基线
+
+A contributor reported a successful 10,000-book mixed run on Windows with
+Python 3.11.2: 10,100 files, 41,149,196 bytes, 100 duplicate groups, 200 pending
+hashes, 10,000 retained labels. The 25-book copy verification also passed.
+
+| Stage | Windows (seconds) | Linux (seconds) |
+|---|---:|---:|
+| Fixture generation | 200.35 | 1.36 |
+| Initial scan | 42.65 | 2.68 |
+| Unchanged refresh | 39.97 | 1.81 |
+| Incremental refresh | 39.86 | 1.46 |
+| CSV export | 1.59 | 0.57 |
+| Copy plan | 2.08 | 0.71 |
+
+Single runs on different hardware, filesystems and Python versions: not an
+OS-controlled comparison. Both used the same 41 MB synthetic workload. Do not
+extrapolate these measurements to large real PDFs or interpret them as
+classification accuracy.
