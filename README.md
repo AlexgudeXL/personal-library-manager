@@ -125,7 +125,7 @@ python skills/personal-library-manager/scripts/reading.py session --workspace WO
 python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
 ```
 
-Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; the study planner below supports saved paths and on-demand review dates; Obsidian integration and background notifications are not provided. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
+Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; the study planner below supports saved paths and on-demand review dates, and the dashboard supports Obsidian export; background notifications are not provided. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
 
 ### Book difficulty and prerequisites (v0.3.0 development)
 
@@ -151,6 +151,17 @@ python skills/personal-library-manager/scripts/study.py show --workspace WORK --
 ```
 
 The planner uses normalized exact topic names, reports unresolved prerequisites and excludes uncertain or unavailable books. It is deterministic, not an optimal or semantic AI scheduling engine. Saved paths and profile are local in `study.json`; optional user-selected review dates support on-demand due queries, not notifications. See the [study guide](skills/personal-library-manager/references/study.md).
+
+### Reading dashboard and Obsidian export (v0.3.0 development)
+
+Generate date-filtered recorded reading statistics and a local Markdown dashboard with linked book cards, assessed topics and saved plans. Export to a dedicated directory; repeated exports refresh only previously generated, byte-unchanged notes. User-edited, unmanaged and stale files are preserved and reported.
+
+```bash
+python skills/personal-library-manager/scripts/dashboard.py stats --workspace WORK --since 2026-12-01
+python skills/personal-library-manager/scripts/dashboard.py obsidian --workspace WORK --out-dir WORK/obsidian-learning
+```
+
+Open `Dashboard.md` in Obsidian or any Markdown editor. The export uses stable note names and YAML properties, requires no Obsidian plugin, and omits private session notes and original source paths. The legacy empty-directory `library.py obsidian` command remains supported. See the [dashboard guide](skills/personal-library-manager/references/dashboard.md) for date scopes, conflict handling and privacy.
 
 ### Dual scan modes (v0.2.2)
 

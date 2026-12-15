@@ -137,7 +137,7 @@ python skills/personal-library-manager/scripts/reading.py session --workspace WO
 python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
 ```
 
-支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。下方学习路径模块支持保存计划与按需复习日期查询；Obsidian 整合及后台通知尚未提供。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
+支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。下方学习路径模块和仪表盘支持保存计划、按需复习日期查询及 Obsidian 导出；尚无后台通知。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
 
 ## 书籍难度与前置知识（v0.3.0 开发中）
 
@@ -163,6 +163,17 @@ python skills/personal-library-manager/scripts/study.py show --workspace WORK --
 ```
 
 通过规范化后精确匹配知识点名称，列出未解决的知识缺口及当前可开始阅读的书籍，不自动推断阅读完成等于掌握知识。用户确认知识后可重新查看学习路径；计划及背景本地保存于 `study.json`。可登记复习日期并按需查询到期计划，尚无后台提醒通知。详见[学习路径指南](skills/personal-library-manager/references/study.md)。
+
+## 阅读统计与 Obsidian 整合（v0.3.0 开发中）
+
+支持日期范围阅读统计、书籍卡片、学科与难度分布、学习计划完成情况以及知识点与计划双向链接，生成独立的 Markdown 仪表盘。重复导出仅更新之前由程序生成且未被修改的文件；手写笔记、冲突文件和过期文件均保留。
+
+```powershell
+python skills/personal-library-manager/scripts/dashboard.py stats --workspace WORK --since 2026-12-01
+python skills/personal-library-manager/scripts/dashboard.py obsidian --workspace WORK --out-dir WORK/obsidian-learning
+```
+
+在 Obsidian 中打开 `Dashboard.md` 查看全部内容，无需额外插件。默认不导出私人阅读备注或原书路径，使用稳定的 SHA-256 文件名和 YAML 属性。旧版 `library.py obsidian` 一次性空目录导出仍受支持。详见[统计与导出指南](skills/personal-library-manager/references/dashboard.md)。
 
 ## 双扫描模式（v0.2.2）
 

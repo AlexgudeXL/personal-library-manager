@@ -1,6 +1,6 @@
 ---
 name: personal-library-manager
-description: Scan and catalog local ebook collections, persist library profiles and subject taxonomies, maintain incremental classification queues, reading status, explicit reading progress and reading sessions, assess book difficulty and prerequisite knowledge from evidence, preview and save personalized learning paths, optionally enrich approved ISBNs, identify review-only edition or translation candidates, export CSV or Obsidian notes, detect exact duplicates, and preview safe library organization. Use for organizing PDF/EPUB textbooks, personal digital libraries, reading lists, multilingual books, or academic collections on Windows, macOS, or Linux.
+description: Scan and catalog local ebook collections, persist library profiles and subject taxonomies, maintain incremental classification queues, reading status, explicit reading progress and reading sessions, assess book difficulty and prerequisite knowledge from evidence, preview and save personalized learning paths, optionally enrich approved ISBNs, identify review-only edition or translation candidates, export CSV, reading statistics or linked Obsidian dashboards, detect exact duplicates, and preview safe library organization. Use for organizing PDF/EPUB textbooks, personal digital libraries, reading lists, multilingual books, or academic collections on Windows, macOS, or Linux.
 ---
 
 # Personal Library Manager
@@ -33,6 +33,10 @@ When the user requests book difficulty, prerequisites or recommended background,
 ## Personalized study paths
 
 For a learning goal or reading list, read [study.md](references/study.md). Ask the user to confirm concrete goal topics, known topics and any background they choose to record; review the existing profile before replacing it with `study.py set-profile`. Do not treat academic history or reading completion as proof of mastery. Reuse the Phase 2 assessment vocabulary; the planner only matches normalized exact topic names, does not translate or semantically infer aliases, and excludes incomplete or low-confidence assessments. Run `study.py preview`, show the ordered path, unresolved goals and required/recommended gaps; explain that potential coverage does not unlock actual readiness. Save only the requested reviewed plan with `save` and an explicit ID; never replace without the user's instruction. Use `show` to inspect live reading readiness, and separately record user-confirmed mastered topics. Re-preview when the plan is stale; no automatic replacement. Set a review date only when requested; `reviews` lists due plans on demand and cannot deliver notifications. Keep study profile, plan data and private evidence local.
+
+## Reading statistics and Obsidian dashboard
+
+For reading statistics or a linked Markdown export, read [dashboard.md](references/dashboard.md). Run `dashboard.py stats --workspace WORK` with optional inclusive `--since` / `--until` for logged activity. Keep current inventory counts, historical reading time, reading completion and explicitly confirmed goals distinct. For Obsidian, choose an approved dedicated export directory outside the book source and run `dashboard.py obsidian --workspace WORK --out-dir DIR`. The dashboard links stable book, assessed-topic and plan notes. On refresh, only byte-unchanged managed notes may be updated; report conflict and stale lists and preserve manual notes. Do not automatically merge edits, delete files, bypass the manifest or copy into a live/synced vault. No private session notes or source paths are exported; other learning data may still be sensitive. Leave original books and workspace state untouched.
 
 ## Compatibility with v0.1.0
 

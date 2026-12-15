@@ -51,7 +51,7 @@ Implemented in v0.2.0:
 - [x] Phase 1: persistent user-reported reading progress and sessions; basic recorded-time summaries, history retention and workspace compatibility.
 - [x] Phase 2: evidence-based difficulty rubric, prerequisite suggestions, topics and background; independent validated assessments with bounded pending/review queues.
 - [x] Phase 3: explicit user knowledge profile, prerequisite-aware path previews and saved reading lists, unresolved goal reporting, live readiness, optional review-date due queries (no background notifications).
-- [ ] Phase 4: Obsidian reading-note integration and richer reading statistics.
+- [x] Phase 4: date-filtered reading statistics, Obsidian dashboard and reciprocal book/topic/plan links, manifest-guarded safe refresh.
 - [ ] Phase 5: real-library pilot, cross-platform validation, documentation review and release.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
