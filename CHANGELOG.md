@@ -10,6 +10,11 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - Validation and atomic reading-state writes, with workspace report protection and no automatic status changes or book-file modifications.
 - Reading CLI reference, bilingual README updates, and synthetic regression tests.
 
+### Added (v0.3.0 Phase 2 development)
+- Independent local learning assessments: an L1–L5 rubric or unknown, confidence, required/recommended prerequisites, core topics, expected background and evidence rationale.
+- Bounded pending/review queues, validated full-record batch merges, history retention by SHA-256, and protection of learning state from report overwrites.
+- Explicit uncertainty and confidence limits based on submitted source types; no standalone AI inference, book-to-book dependency claims or semantic accuracy guarantee.
+
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 
 ### Added

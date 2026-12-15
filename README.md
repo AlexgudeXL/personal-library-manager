@@ -127,6 +127,18 @@ python skills/personal-library-manager/scripts/reading.py summary --workspace WO
 
 Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; reminders, learning plans and Obsidian integration are future phases. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
 
+### Book difficulty and prerequisites (v0.3.0 development)
+
+Codex can prepare evidence-based learning assessments for each distinct book using a bounded queue, an L1–L5 difficulty rubric (or unknown), confidence, required/recommended prerequisites, core topics and expected background. The CLI validates and saves the agent's assessments in `learning.json` without altering original books or existing reading/classification data.
+
+```bash
+python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --out WORK/learning-batch.json
+python skills/personal-library-manager/scripts/learning.py merge-assessments --workspace WORK --updates WORK/learning-updates.json
+python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --review
+```
+
+The agent prepares the update file using observed, approved evidence. Unknown values are retained and low-confidence or incomplete assessments enter review; the CLI does not itself infer or verify semantic difficulty. See the [learning assessment guide](skills/personal-library-manager/references/learning.md). Personalized learning paths remain a later development phase.
+
 ### Dual scan modes (v0.2.2)
 
 Explicitly use `refresh-workspace --workspace WORK --scan-mode fast` to reuse matching local file-stat evidence. Strict SHA-256 remains the default. Legacy or changed files and missing file IDs fall back to hashing; fast mode is not cryptographic verification. Use a strict refresh before approving organization. Copy preflight checks actual bytes of selected sources and skipped duplicates. See the [workspace guide](skills/personal-library-manager/references/workspace.md#dual-scan-modes-v022) and [benchmark guide](benchmarks/README.md).

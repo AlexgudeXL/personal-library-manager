@@ -139,6 +139,18 @@ python skills/personal-library-manager/scripts/reading.py summary --workspace WO
 
 支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。学习计划、复习提醒和 Obsidian 整合留待后续开发。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
 
+## 书籍难度与前置知识（v0.3.0 开发中）
+
+Codex 基于经允许的书籍证据评估 L1（入门科普）至 L5（研究级）的难度、置信度、必需/建议前置知识、核心知识点和推荐学习背景；信息不足时允许未知值。评估结果按书籍 SHA-256 保存至独立的 `learning.json`，不改动阅读记录、分类数据或原书。
+
+```powershell
+python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --out WORK/learning-batch.json
+python skills/personal-library-manager/scripts/learning.py merge-assessments --workspace WORK --updates WORK/learning-updates.json
+python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --review
+```
+
+由 Codex 准备评估更新文件，本地 CLI 负责验证和增量保存，不能独立判断或验证语义难度。低置信度或缺失信息进入审核队列；仅有文件名证据时不得标为中、高置信度。详见[学习评估指南](skills/personal-library-manager/references/learning.md)。个性化学习路径将于后续阶段提供。
+
 ## 双扫描模式（v0.2.2）
 
 可显式使用 `refresh-workspace --workspace WORK --scan-mode fast` 复用符合条件的本地文件属性和历史哈希。默认依然是严格 SHA-256 扫描。`--scan-mode strict` 可随时完整校验，旧版记录、变更文件、缺少可用文件标识等情况下重新哈希。快速模式不等于完整内容校验；建议批准整理计划前先严格刷新。复制前独立验证被选中的源文件与计划跳过的重复文件。详见[工作区说明](skills/personal-library-manager/references/workspace.md)和[基准测试指南](benchmarks/README.md)。

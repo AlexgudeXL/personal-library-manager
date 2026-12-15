@@ -49,7 +49,7 @@ Implemented in v0.2.0:
 ## v0.3.0 — Personal Learning Assistant (in development)
 
 - [x] Phase 1: persistent user-reported reading progress and sessions; basic recorded-time summaries, history retention and workspace compatibility.
-- [ ] Phase 2: evidence-based book difficulty and prerequisite suggestions.
+- [x] Phase 2: evidence-based difficulty rubric, prerequisite suggestions, topics and background; independent validated assessments with bounded pending/review queues.
 - [ ] Phase 3: personalized learning paths, reading lists and optional review reminders with explicit uncertainty.
 - [ ] Phase 4: Obsidian reading-note integration and richer reading statistics.
 - [ ] Phase 5: real-library pilot, cross-platform validation, documentation review and release.
