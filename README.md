@@ -30,7 +30,7 @@ Requires Git and Python 3.10+; Python 3.12 is also tested. The following command
 ### Windows (PowerShell)
 
 ```powershell
-git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +39,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -103,7 +103,7 @@ For subsequent scans, use `--previous` with an earlier inventory. PDF text sampl
 
 ## Persistent workspaces (v0.2.0)
 
-Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.0.
+Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.1.
 
 ```bash
 python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
@@ -143,7 +143,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. The reproducible [benchmark suite](benchmarks/README.md) in the development branch supports 10–10,000 synthetic books and validates the workspace, catalog and organization plan without accessing your real library. Run `python benchmarks/run_benchmark.py --books 100` from a development checkout. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
+CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. The reproducible [benchmark suite](benchmarks/README.md) in v0.2.1 supports 10–10,000 synthetic books and validates the workspace, catalog and organization plan without accessing your real library. Run `python benchmarks/run_benchmark.py --books 100` from the repository root. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
 
 Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/AlexgudeXL/personal-library-manager/issues). When reporting a problem, share the command, OS/Python version, and a redacted or synthetic example — not private books or catalog contents.
 

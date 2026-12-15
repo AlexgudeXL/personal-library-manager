@@ -28,14 +28,21 @@ Implemented in v0.2.0:
 
 **Follow-up validation and maintenance:** run a representative real-library migration and repeat-refresh pilot, verify optional live Python ISBN queries, and evaluate performance on large PDF collections. Automated migration/provider tests use synthetic data and mocked responses. Continue to treat uncertain book relationships as review candidates. Automatic rollback remains outside this release.
 
-## v0.2.1 — Reproducible Benchmark Suite (development)
+## v0.2.1 — Reproducible Benchmark Suite (released)
 
 - [x] Deterministic synthetic fixture generation (10–10,000 distinct books).
 - [x] Mixed EPUB/placeholder and fast hashing profiles, multilingual paths, exact duplicates, malformed metadata.
 - [x] End-to-end CLI invariants: scan, refresh, labels, pending/review, catalog, copy preview and optional verified copies.
 - [x] Machine-readable timing reports and benchmark regression tests.
-- [ ] Review cross-platform CI and repeat large workloads on representative hardware.
+- [x] Review cross-platform CI; validate 10,000-book workloads and small-copy tests on Linux and Windows.
 - [ ] Continue a real-library pilot and optional live metadata validation separately.
+
+## v0.2.2 — Dual Scan Modes (planned)
+
+- Explicit opt-in fast scanning: reuse a previous hash only when file identity and stat evidence agree.
+- Strict scanning stays the default, including a full rehash of every file; copy preflight always verifies actual content.
+- Conservative cache compatibility and fallback for renamed, changed, replaced or legacy records.
+- Scan counters and strict-versus-fast benchmarks; record performance without promising a fixed speedup.
 
 ## v0.3.0 — Personal Learning Assistant (planned)
 

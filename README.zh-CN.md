@@ -30,7 +30,7 @@ Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提�
 ### Windows（PowerShell）
 
 ```powershell
-git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +39,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -103,7 +103,7 @@ python skills/personal-library-manager/scripts/library.py apply --plan "D:\Libra
 
 ## 持久化工作区（v0.2.0）
 
-持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.2.0。
+持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.2.1。
 
 ```powershell
 python skills/personal-library-manager/scripts/library.py init-workspace --root "D:\Books" --workspace "D:\LibraryWork"
@@ -143,7 +143,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。 开发分支新增[可复现基准测试套件](benchmarks/README.md)，支持 10–10,000 本模拟书籍，验证工作区、目录导出及整理计划，无需真实书库。从开发分支仓库根目录运行 `python benchmarks/run_benchmark.py --books 100`。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
+GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。 v0.2.1 新增[可复现基准测试套件](benchmarks/README.md)，支持 10–10,000 本模拟书籍，验证工作区、目录导出及整理计划，无需真实书库。从仓库根目录运行 `python benchmarks/run_benchmark.py --books 100`。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
 
 - [开发路线图](ROADMAP.md)
 - [版本更新记录](CHANGELOG.md)

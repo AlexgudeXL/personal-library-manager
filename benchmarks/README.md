@@ -107,3 +107,24 @@ hashes after renaming, modifying and adding 100 files each. These results
 demonstrate workflow correctness at this scale, not real PDF throughput or
 model classification accuracy. Cross-platform smoke checks run with the
 project's existing test matrix.
+
+
+## Windows baseline | Windows 性能基线
+
+A contributor reported a successful 10,000-book mixed run on Windows with
+Python 3.11.2: 10,100 files, 41,149,196 bytes, 100 duplicate groups, 200 pending
+hashes, 10,000 retained labels. The 25-book copy verification also passed.
+
+| Stage | Windows (seconds) | Linux (seconds) |
+|---|---:|---:|
+| Fixture generation | 200.35 | 1.36 |
+| Initial scan | 42.65 | 2.68 |
+| Unchanged refresh | 39.97 | 1.81 |
+| Incremental refresh | 39.86 | 1.46 |
+| CSV export | 1.59 | 0.57 |
+| Copy plan | 2.08 | 0.71 |
+
+Single runs on different hardware, filesystems and Python versions: not an
+OS-controlled comparison. Both used the same 41 MB synthetic workload. Do not
+extrapolate these measurements to large real PDFs or interpret them as
+classification accuracy.
