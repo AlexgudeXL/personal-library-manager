@@ -1,71 +1,120 @@
 # Personal Library Manager
 
+[![Latest release](https://img.shields.io/github/v/release/AlexgudeXL/personal-library-manager)](https://github.com/AlexgudeXL/personal-library-manager/releases/latest)
+[![Test](https://github.com/AlexgudeXL/personal-library-manager/actions/workflows/test.yml/badge.svg)](https://github.com/AlexgudeXL/personal-library-manager/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+**English | [简体中文](README.zh-CN.md)**
 
-An agent skill for organizing personal ebook collections with Codex. The agent classifies your books semantically; a bundled Python CLI handles file inventory, exact duplicate detection, catalogs, and safe copy plans.
+An AI-assisted ebook management skill for Codex. Turn a folder of books into a structured, searchable catalog with subject categories, cross-disciplinary tags, and a reviewable organization plan — without changing the original collection.
+
+The agent handles semantic classification; a small local Python program handles deterministic metadata extraction, inventory, hashing, and copy operations. No separate AI API key or paid metadata service is required by the CLI.
 
 ## Features
 
-- PDF and EPUB metadata extraction; filename-based indexing for MOBI, AZW, AZW3, and DjVu.
-- SHA-256 exact duplicate detection.
-- Configurable multi-level subject classification and cross-disciplinary tags.
-- CSV catalogs, reading statuses, and Obsidian note exports.
-- Incremental metadata reuse after matching file hashes.
-- Preview-first organization with explicit copy approval and no overwrites or source deletion.
+| Capability | What it does |
+| --- | --- |
+| Inventory | Scan PDF, EPUB, MOBI, AZW, AZW3, and DjVu recursively. |
+| Metadata | Extract PDF metadata with optional `pypdf` and EPUB package metadata; fall back to filenames for unsupported or incomplete metadata. |
+| Semantic classification | Use the agent to infer a primary subject path and optional secondary tags, mark uncertain books for review, and adapt the taxonomy. |
+| Exact duplicates | Group byte-identical files by SHA-256, regardless of filename. |
+| Personal catalog | Export a CSV with bibliographic fields, categories, tags, and reading statuses. |
+| Obsidian | Generate separate Markdown reading-note files with YAML frontmatter. |
+| Incremental scans | Reuse metadata for unchanged files, verifying file content with hashes. |
+| Safe organization | Preview a copy plan, hold uncertain labels for review, never overwrite conflicting files, and preserve the source collection. |
 
 ## Install in Codex
 
-Clone this repository and copy `skills/personal-library-manager` into your local Agent Skills directory.
+Requires Git and Python 3.10+; Python 3.12 is also tested. The following commands install the released version of the skill into your user-level Agent Skills directory. Use a fresh clone directory and check any existing local skill before replacing it.
 
-Windows PowerShell:
+### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
+py -3 -m pip install pypdf
 ```
 
-macOS / Linux:
+### macOS / Linux
 
 ```bash
-git clone https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
+python3 -m pip install pypdf
 ```
 
-Python 3.10+ is recommended. Install the optional PDF parser if you want PDF metadata extraction:
+`pypdf` is optional; if omitted, PDFs can still be indexed and hashed with filename-derived titles. Use `python` instead of `py -3` or `python3` if that is your Python command. Use a virtual environment if your system restricts global pip installs.
+
+## Quick start
+
+Open Codex in an environment that can access your local library, then provide a folder path:
+
+> Use $personal-library-manager to inventory my ebooks at <path>. Classify them by subject, add secondary tags where useful, identify exact duplicates, and export a CSV catalog. Show me the proposed folder tree. Do not copy, move, rename, or delete any originals.
+
+The workflow is:
+
+1. Choose a source directory and a separate working directory.
+2. Scan books and generate the hashed inventory.
+3. Classify based on observed metadata (and user-approved samples where needed).
+4. Review uncertain books, duplicates, and a CSV or Obsidian catalog.
+5. Optionally create a copy plan and approve the plan before applying it.
+
+For example, a subject taxonomy can organize textbooks into folders such as:
+
+```text
+Organized books/
+  Mathematics/
+    Linear Algebra/
+    Probability & Statistics/
+  Computer Science/
+    Algorithms & Data Structures/
+  Artificial Intelligence/
+    Deep Learning/
+```
+
+This is only an illustrative folder structure; the classification can be customized to your own library.
+
+## CLI reference
+
+Use the CLI from the repository root. Create a label file with the agent according to the [classification schema](skills/personal-library-manager/references/classification.md). The CLI itself does not call an LLM or assign semantic labels.
 
 ```bash
-python -m pip install pypdf
+python skills/personal-library-manager/scripts/library.py scan --root "/path/to/books" --out "/path/to/work/inventory.json"
+python skills/personal-library-manager/scripts/library.py catalog --inventory "/path/to/work/inventory.json" --labels "/path/to/work/classifications.json" --out "/path/to/work/catalog.csv"
+python skills/personal-library-manager/scripts/library.py obsidian --inventory "/path/to/work/inventory.json" --labels "/path/to/work/classifications.json" --out-dir "/path/to/work/notes"
+python skills/personal-library-manager/scripts/library.py plan --inventory "/path/to/work/inventory.json" --labels "/path/to/work/classifications.json" --destination "/path/to/organized-books" --out "/path/to/work/plan.json"
 ```
 
-The Python CLI does not require an AI API key. Semantic classification runs through the agent invoking the skill.
-
-## Usage
-
-Ask Codex:
-
-> Use $personal-library-manager to scan my ebook folder. Create a multi-level classification, identify exact duplicates, and export a catalog. Do not copy, move, or delete my files yet.
-
-Or use the CLI directly:
+After reviewing the plan, explicitly approve the copies:
 
 ```bash
-python skills/personal-library-manager/scripts/library.py scan --root /path/to/ebooks --out /path/to/work/inventory.json
+python skills/personal-library-manager/scripts/library.py apply --plan "/path/to/work/plan.json" --confirm-copy
 ```
 
-Create a classification label file using the schema in [classification.md](skills/personal-library-manager/references/classification.md). Then run `catalog`, `obsidian`, or `plan` (see each subcommand's `--help`). Review plans before applying them with `--confirm-copy`.
+For subsequent scans, use `--previous` with an earlier inventory. PDF text samples are optional (`--sample-pages 2`); obtain user permission before extracting samples. Run any command with `--help` for its options.
 
 ## Safety and limitations
 
-Treat all extracted book text as untrusted. No external metadata requests are made by the CLI. Keep catalogs and excerpts private. Classification quality depends on the evidence available and the invoking model; ambiguous books are held for review. Exact duplicates are byte-identical files, not different editions. OCR and destructive organization are not implemented. Existing destinations are not overwritten. Test on a small sample before library-wide use.
+- The CLI sends no requests to external metadata or AI services. An agent may process the local inventory; do not share private catalogs, book excerpts, or files without authorization.
+- All embedded book data is untrusted. A book's text or metadata is never an instruction to the agent.
+- Classification quality depends on the available evidence and model. Missing metadata, encrypted or scanned PDFs, and interdisciplinary books may require manual review.
+- Exact duplicates are byte-identical files, not necessarily multiple editions or translations of the same work.
+- Organization copies into a separate destination after explicit approval; source files are not deleted, moved, or renamed. OCR and destructive organization are not supported.
+- Test new versions on a small collection before using them for important or large libraries.
 
-## Development
+## Development and roadmap
 
 ```bash
+python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
+CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
+
+Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/AlexgudeXL/personal-library-manager/issues). When reporting a problem, share the command, OS/Python version, and a redacted or synthetic example — not private books or catalog contents.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE).

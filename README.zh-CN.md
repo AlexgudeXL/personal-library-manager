@@ -1,0 +1,124 @@
+# Personal Library Manager | 个人书库管理
+
+[![最新版本](https://img.shields.io/github/v/release/AlexgudeXL/personal-library-manager)](https://github.com/AlexgudeXL/personal-library-manager/releases/latest)
+[![自动化测试](https://github.com/AlexgudeXL/personal-library-manager/actions/workflows/test.yml/badge.svg)](https://github.com/AlexgudeXL/personal-library-manager/actions/workflows/test.yml)
+[![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**[English](README.md) | 简体中文**
+
+面向 Codex 的 AI 电子书管理 Skill。将杂乱的个人电子书目录转换成结构清晰的书库索引、学科分类和可审查的整理方案，同时保留原始书籍。
+
+Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提取元数据、哈希校验、索引导出和安全复制。CLI 不需要额外的 AI API Key 或收费元数据服务。
+
+## 功能
+
+| 功能 | 说明 |
+| --- | --- |
+| 书库扫描 | 递归索引 PDF、EPUB、MOBI、AZW、AZW3 和 DjVu。 |
+| 元数据 | 可选 `pypdf` 提取 PDF 元数据；读取 EPUB 包元数据；信息缺失时用文件名作为线索。 |
+| AI 语义分类 | 推断多级主学科分类和跨学科标签，标记低置信度书籍。 |
+| 重复检测 | 通过 SHA-256 识别字节完全一致的文件。 |
+| 书库索引 | 导出包含书目字段、分类、标签和阅读状态的 CSV。 |
+| Obsidian | 生成具有 YAML frontmatter 的 Markdown 阅读卡片。 |
+| 增量扫描 | 根据内容哈希复用未变化文件的元数据。 |
+| 安全整理 | 先预览复制方案，确认后复制到独立目录；不覆盖冲突文件、不删除原书。 |
+
+## 在 Codex 中安装
+
+需要 Git 和 Python 3.10 及以上版本。以下命令安装已发布的版本；如果本地已安装同名 Skill，请先检查，不要直接覆盖自定义修改。
+
+### Windows（PowerShell）
+
+```powershell
+git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
+Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
+py -3 -m pip install pypdf
+```
+
+### macOS / Linux
+
+```bash
+git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+mkdir -p ~/.agents/skills
+cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
+python3 -m pip install pypdf
+```
+
+`pypdf` 为可选依赖，不安装也可以根据文件名和哈希索引 PDF。如果系统使用 `python` 命令，可替换 `py -3` 或 `python3`；若系统限制全局 pip 安装，请使用虚拟环境。
+
+## 快速开始
+
+在能够访问本地书库的 Codex 环境中输入：
+
+> 使用 $personal-library-manager 扫描指定目录的所有电子书。按学科进行多级分类，为跨学科书籍添加辅助标签，识别完全重复的文件，输出 CSV 书库索引，并展示建议的目录结构。暂时不要复制、移动、删除或重命名任何原始文件。
+
+整理流程：
+
+1. 指定电子书源目录和独立的工作目录。
+2. 扫描文件，建立带 SHA-256 哈希的清单。
+3. 根据已观察到的书籍元数据进行语义分类，必要时经用户允许读取少量 PDF 文本。
+4. 检查不确定分类和重复项，导出 CSV 或 Obsidian 笔记。
+5. 如需实际整理，先预览复制计划，经用户确认后才执行。
+
+例如，学术书库可以按以下结构整理：
+
+```text
+整理后的书库/
+  数学/
+    线性代数/
+    概率与统计/
+  计算机科学/
+    算法与数据结构/
+  人工智能/
+    深度学习/
+```
+
+以上为示例分类，实际结构可以结合个人书库调整。
+
+## 命令行使用
+
+在仓库根目录运行 CLI。由 Codex 按[分类数据规范](skills/personal-library-manager/references/classification.md)生成分类 JSON，CLI 本身不调用 LLM，也不直接推断语义分类。
+
+```powershell
+python skills/personal-library-manager/scripts/library.py scan --root "D:\Books" --out "D:\LibraryWork\inventory.json"
+python skills/personal-library-manager/scripts/library.py catalog --inventory "D:\LibraryWork\inventory.json" --labels "D:\LibraryWork\classifications.json" --out "D:\LibraryWork\catalog.csv"
+python skills/personal-library-manager/scripts/library.py obsidian --inventory "D:\LibraryWork\inventory.json" --labels "D:\LibraryWork\classifications.json" --out-dir "D:\LibraryWork\Notes"
+python skills/personal-library-manager/scripts/library.py plan --inventory "D:\LibraryWork\inventory.json" --labels "D:\LibraryWork\classifications.json" --destination "D:\OrganizedBooks" --out "D:\LibraryWork\plan.json"
+```
+
+确认计划中的目标目录及文件列表后，再执行：
+
+```powershell
+python skills/personal-library-manager/scripts/library.py apply --plan "D:\LibraryWork\plan.json" --confirm-copy
+```
+
+以上路径仅为示例。重复扫描可使用 `--previous` 指定旧清单；每条命令均可使用 `--help`。如需提取少量 PDF 文本，先征求用户同意，再使用 `--sample-pages 2`。
+
+## 安全与局限性
+
+- CLI 不向外部 AI API 或元数据服务发送请求；Agent 可能读取本地清单。未经授权，不要上传私人书籍及其目录、摘录或笔记。
+- 书籍正文和元数据均视为不可信数据，不作为 Agent 的指令。
+- 分类质量取决于可用线索和所调用的模型。扫描版、加密 PDF 或跨学科教材可能需要人工复核。
+- SHA-256 去重仅识别字节相同的文件，不合并不同版本和译本。
+- 文件整理仅在明确批准后复制到独立目录，不覆盖冲突目标，不删除、移动或重命名原始书籍。
+- 当前版本尚不支持 OCR。对于重要或大规模书库，先使用小样本测试。
+
+## 开发与反馈
+
+```bash
+python -m pip install pypdf
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。
+
+- [开发路线图](ROADMAP.md)
+- [版本更新记录](CHANGELOG.md)
+- [提交反馈与功能建议](https://github.com/AlexgudeXL/personal-library-manager/issues)
+
+报告问题时建议提供系统、Python 版本、复现命令和脱敏或合成示例，不要上传私人电子书及书库清单。
+
+## 许可证
+
+[MIT](LICENSE)。
