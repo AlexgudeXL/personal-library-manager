@@ -1,6 +1,6 @@
 # Optional metadata enrichment, relationships, and filename previews
 
-These v0.2.0 development features are local and review-only by default. They do not delete or move source books or automatically accept external metadata.
+These v0.2.0 features are local and review-only by default. They do not delete or move source books or automatically accept external metadata.
 
 ## ISBN enrichment (Open Library)
 

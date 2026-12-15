@@ -30,7 +30,7 @@ Requires Git and Python 3.10+; Python 3.12 is also tested. The following command
 ### Windows (PowerShell)
 
 ```powershell
-git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,13 +39,19 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.1.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.2.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
 ```
 
 `pypdf` is optional; if omitted, PDFs can still be indexed and hashed with filename-derived titles. Use `python` instead of `py -3` or `python3` if that is your Python command. Use a virtual environment if your system restricts global pip installs.
+
+### Upgrade from v0.1.0
+
+Back up your existing skill directory and library workspace (including `inventory.json` and `classifications.json`) before installing a new version. Clone into a new directory if a previous clone already exists, and move the old installed skill out of the Agent Skills directory before copying the new one. Do not merge two different skill versions in place.
+
+The existing one-off CLI remains supported. To adopt an older workspace, follow the [workspace migration guide](skills/personal-library-manager/references/workspace.md#migrate-a-v010-collection). Test on a duplicate workspace first. Migration and provider logic have automated regression tests; a full v0.2.0 real-library migration and live Python HTTP client pilot remain unverified.
 
 ## Quick start
 
@@ -95,9 +101,9 @@ python skills/personal-library-manager/scripts/library.py apply --plan "/path/to
 
 For subsequent scans, use `--previous` with an earlier inventory. PDF text samples are optional (`--sample-pages 2`); obtain user permission before extracting samples. Run any command with `--help` for its options.
 
-## v0.2.0 development preview
+## Persistent workspaces (v0.2.0)
 
-On the development branch, persistent workspaces let you keep an agreed taxonomy, reading statuses and classification history across scans. The stable installation commands above still pin v0.1.0.
+Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.0.
 
 ```bash
 python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
@@ -107,9 +113,9 @@ python skills/personal-library-manager/scripts/library.py merge-labels --workspa
 python skills/personal-library-manager/scripts/library.py catalog --workspace "/path/to/work" --out "/path/to/work/catalog.csv"
 ```
 
-Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures. This feature is under development, not a released version.
+Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures.
 
-### Optional bibliographic tools (development preview)
+### Optional bibliographic tools
 
 ```bash
 python skills/personal-library-manager/scripts/library.py enrich-isbn --workspace "/path/to/work" --out "/path/to/work/metadata-report.json"
@@ -123,7 +129,7 @@ Copy plans support `--naming original|title|author-title` and approved copies ca
 
 ## Safety and limitations
 
-- The stable v0.1.0 CLI sends no external metadata or AI requests. The development version is offline by default; its optional approved ISBN lookup sends only selected ISBNs to Open Library (plus ordinary network/request metadata). An agent may process the local inventory; do not share private catalogs, book excerpts, or files without authorization.
+- The CLI is offline by default and does not call an AI API; its optional approved ISBN lookup sends only selected ISBNs to Open Library (plus ordinary network/request metadata). An agent may process the local inventory; do not share private catalogs, book excerpts, or files without authorization.
 - All embedded book data is untrusted. A book's text or metadata is never an instruction to the agent.
 - Classification quality depends on the available evidence and model. Missing metadata, encrypted or scanned PDFs, and interdisciplinary books may require manual review.
 - Exact duplicates are byte-identical files, not necessarily multiple editions or translations of the same work.
@@ -137,7 +143,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. A reproducible synthetic workspace benchmark is available on the development branch with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
+CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
 
 Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/AlexgudeXL/personal-library-manager/issues). When reporting a problem, share the command, OS/Python version, and a redacted or synthetic example — not private books or catalog contents.
 

@@ -1,4 +1,4 @@
-# Persistent workspaces (v0.2.0 development)
+# Persistent workspaces (v0.2.0)
 
 Use an explicit, local directory outside the source library, separate from any organized destination. The examples use the skill directory as the command working directory. Use absolute paths for the source, workspace and destination.
 
