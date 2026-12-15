@@ -143,7 +143,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
+CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. The reproducible [benchmark suite](benchmarks/README.md) in the development branch supports 10–10,000 synthetic books and validates the workspace, catalog and organization plan without accessing your real library. Run `python benchmarks/run_benchmark.py --books 100` from a development checkout. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
 
 Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/AlexgudeXL/personal-library-manager/issues). When reporting a problem, share the command, OS/Python version, and a redacted or synthetic example — not private books or catalog contents.
 

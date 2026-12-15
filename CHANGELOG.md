@@ -4,6 +4,11 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 
 ## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.0...main)
 
+### Added (v0.2.1 development)
+- A deterministic synthetic dataset generator and end-to-end benchmark suite for 10–10,000 distinct books.
+- Multilingual paths, exact duplicate copies, synthetic EPUB metadata and intentionally malformed EPUBs; a separate fast placeholder profile.
+- Verified workspace, queue, catalog and copy-plan invariants, optional copy integrity checks, JSON timing reports, documentation and smoke regression tests. No new runtime dependencies or changes to the skill's CLI.
+
 ## [0.2.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.0) — 2026-12-15
 
 ### Added

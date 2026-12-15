@@ -143,7 +143,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
+GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。 开发分支新增[可复现基准测试套件](benchmarks/README.md)，支持 10–10,000 本模拟书籍，验证工作区、目录导出及整理计划，无需真实书库。从开发分支仓库根目录运行 `python benchmarks/run_benchmark.py --books 100`。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
 
 - [开发路线图](ROADMAP.md)
 - [版本更新记录](CHANGELOG.md)
