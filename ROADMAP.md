@@ -17,7 +17,7 @@ The project develops from a reliable ebook organizer into a personal academic li
 
 **Goal:** make repeated library maintenance predictable, efficient, and configurable.
 
-First development milestone: persistent profiles, bounded pending/review queues, partial-label merges, and backward-compatible workspace exports. Implemented on the development branch; release gates and further P1 work remain open.
+First development milestone: persistent profiles, bounded pending/review queues, partial-label merges, and backward-compatible workspace exports. Implemented and passed the first cross-platform CI run. The second milestone adds explicitly approved ISBN enrichment, review-only relationship candidates, naming previews, and copy logs. Live provider validation, real-library migration, and representative performance evaluation remain release gates.
 
 | Priority | Work item | Acceptance criteria |
 | --- | --- | --- |

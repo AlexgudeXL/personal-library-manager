@@ -9,6 +9,11 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - Workspace initialization, refresh, pending/review queues, and validated partial label merging.
 - Workspace-aware CSV, Obsidian and copy-plan commands; v0.1.0 explicit input commands remain supported.
 - Nine additional workspace regression tests, including migration and stale-category handling.
+- Checksum-validated ISBN extraction and optional approved Open Library lookup, with local caching, conflict suggestions and per-field provenance.
+- Review-only edition/translation candidate reports based on ISBN, shared work identifiers, and normalized title-author evidence.
+- Portable filename previews and naming styles for copy plans; optional exclusive JSONL copy operation records.
+- Ten metadata, relationship, network-safety and file-operation tests with mocked provider responses (26 tests total).
+- A reproducible synthetic workspace benchmark for incremental scans, renames, changed content and classification queue size.
 
 ### Changed
 - Reuse metadata by content hash and format across renames; update filename-derived titles to match each path.
@@ -17,7 +22,7 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - Reject conflicting taxonomy paths and attempts to overwrite workspace/input files with generated reports; use temporary files for atomic JSON updates.
 
 ### Documentation
-- Documented persistent workspace workflow, migration, and classification batches.
+- Documented persistent workspace workflow, migration, classification batches, optional online metadata consent, naming and operation logging.
 - Expanded English README and added Simplified Chinese README.
 - Added a milestone-based development roadmap and this changelog.
 - Clarified installation, explicit copy approval, privacy, and current limitations.

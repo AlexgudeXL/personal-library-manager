@@ -109,9 +109,21 @@ python skills/personal-library-manager/scripts/library.py catalog --workspace "D
 
 Codex 根据待分类批次生成更新文件，已完成且未变化的书籍不必重新分类。低置信度与未分类书籍进入独立的审核队列；书籍改名或暂时缺失不会丢失历史标签。有关自定义分类、迁移和审核流程，请参阅[持久化工作区指南](skills/personal-library-manager/references/workspace.md)。此功能正在开发，尚未作为正式版本发布。
 
+### 可选书目工具（开发预览）
+
+```powershell
+python skills/personal-library-manager/scripts/library.py enrich-isbn --workspace "D:\LibraryWork" --out "D:\LibraryWork\metadata-report.json"
+python skills/personal-library-manager/scripts/library.py relations --workspace "D:\LibraryWork" --out "D:\LibraryWork\relations.json"
+python skills/personal-library-manager/scripts/library.py filename-preview --workspace "D:\LibraryWork" --naming author-title --out "D:\LibraryWork\filenames.json"
+```
+
+这些命令默认离线，仅生成审核建议。ISBN 补全首先生成离线清单，随后仅在用户明确批准具体 ISBN 后才通过 `--allow-network` 和 `--isbn` 查询 Open Library，每批最多 10 个。结果包含字段来源、待补充信息和冲突信息，不会自动修改历史书目。
+
+同一 ISBN、共享作品 ID、规范化书名与完整作者信息可用于提示可能的版本或译本关系，但不能作为自动删除文件的依据。复制计划支持 `--naming original|title|author-title`，实际复制可通过 `--log` 生成新的 JSONL 操作记录，原书不被重命名或删除。完整说明见[元数据增强及文件命名指南](skills/personal-library-manager/references/enrichment.md)。
+
 ## 安全与局限性
 
-- CLI 不向外部 AI API 或元数据服务发送请求；Agent 可能读取本地清单。未经授权，不要上传私人书籍及其目录、摘录或笔记。
+- 稳定版 v0.1.0 不发送外部元数据请求；开发版默认离线，只有经明确批准的 ISBN 查询才向 Open Library 发送相应 ISBN（以及常规网络请求信息）。Agent 可能读取本地清单。未经授权，不要上传私人书籍及其目录、摘录或笔记。
 - 书籍正文和元数据均视为不可信数据，不作为 Agent 的指令。
 - 分类质量取决于可用线索和所调用的模型。扫描版、加密 PDF 或跨学科教材可能需要人工复核。
 - SHA-256 去重仅识别字节相同的文件，不合并不同版本和译本。
@@ -125,7 +137,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。
+GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。开发分支也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
 
 - [开发路线图](ROADMAP.md)
 - [版本更新记录](CHANGELOG.md)

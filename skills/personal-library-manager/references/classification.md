@@ -47,3 +47,7 @@ An object with one `books` map keyed by the exact inventory SHA-256, each value 
 ```
 
 The example SHA and metadata are fictitious. A missing status is unknown, not unread.
+
+## Optional bibliographic fields (v0.2.0 development)
+
+Labels may also include `publisher`, `publish_date`, `edition_id` (observed Open Library `/books/OL…M`), `work_id` (observed `/works/OL…W`), and `metadata_sources` (an object mapping each enriched field to its provenance). Leave unknown fields blank/null rather than guessing. For externally proposed metadata, read [enrichment.md](enrichment.md), accept only reviewed fields, and submit the associated source record in the same partial update. Existing metadata and reading status must not be silently overwritten.

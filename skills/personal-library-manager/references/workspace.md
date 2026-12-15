@@ -30,11 +30,12 @@ A profile looks like:
   "source_root": "/absolute/path/to/books",
   "taxonomy": [["Mathematics", "Linear Algebra"], ["Physics"]],
   "sample_pages": 0,
-  "batch_size": 25
+  "batch_size": 25,
+  "naming": "original"
 }
 ```
 
-The agent may suggest editing the profile's taxonomy and preferences with the user's agreement. Never auto-enable text samples; `sample_pages` must be 0–4 and `batch_size` 1–200. If the source folder changes, treat it as a different workspace rather than pointing an existing inventory at a new root.
+The agent may suggest editing the profile's taxonomy and preferences with the user's agreement. Optional `naming` may be `original`, `title` or `author-title`; older profiles default to `original`. Never auto-enable text samples; `sample_pages` must be 0–4 and `batch_size` 1–200. If the source folder changes, treat it as a different workspace rather than pointing an existing inventory at a new root.
 
 ## Repeatable maintenance
 
@@ -84,4 +85,4 @@ python scripts/library.py apply --plan "WORK/plan.json" --confirm-copy
 3. Initialize with the same source path; provide a custom taxonomy that includes previously accepted categories. Initialization refuses to replace an existing profile and preserves valid prior inventory and classification files.
 4. Refresh, inspect pending/review counts, and export using `--workspace`. If categories are changed, resolve stale labels before approving a copy plan.
 
-The existing v0.1.0 CLI remains available for one-off operations. The workspace schema is local JSON, not SQLite; no external API requests or destructive operations are introduced.
+The existing v0.1.0 CLI remains available for one-off operations. The workspace schema is local JSON, not SQLite; no destructive operations are introduced. Optional, user-approved ISBN enrichment is documented in [enrichment.md](enrichment.md); its separate metadata cache is local and not required for offline maintenance.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -12,8 +13,14 @@ import re
 import shutil
 import sys
 import tempfile
+import time
+import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
+
+from book_metadata import (EDITION_ID, ENRICH_FIELDS, MAX_LOOKUPS, PROVIDER, WORK_ID,
+                           fetch_isbn, isbn13, isbn_candidates, list_of,
+                           metadata_suggestions, now_utc, relation_groups, valid_cache_item)
 
 EXTENSIONS = {".pdf", ".epub", ".mobi", ".azw", ".azw3", ".djvu"}
 STATUSES = {"unknown", "unread", "reading", "finished", "reference"}
@@ -23,7 +30,10 @@ BAD = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 RESERVED = re.compile(r"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)", re.I)
 MAX_XML = 2 * 1024 * 1024
 FIELDS = ["sha256", "paths", "size_bytes", "format", "title", "authors", "language",
-          "year", "isbn", "category", "tags", "confidence", "evidence", "status"]
+          "year", "isbn", "category", "tags", "confidence", "evidence", "status",
+          "publisher", "publish_date", "work_id", "edition_id", "title_source",
+          "isbn_candidates", "metadata_sources"]
+NAMING_STYLES = ("original", "title", "author-title")
 
 
 def read_json(path):
@@ -103,13 +113,14 @@ def epub_metadata(path):
             if element.tag.startswith("{http://purl.org/dc/elements/1.1/}"):
                 attrs.setdefault(element.tag.split("}")[-1], []).append(clean_text(element.text))
         identifiers = attrs.get("identifier", [])
-        isbn = next((x.removeprefix("urn:isbn:") for x in identifiers
-                     if x.lower().startswith("urn:isbn:")), "")
+        candidates = isbn_candidates(identifiers)
+        isbn = candidates[0] if len(candidates) == 1 else ""
         return {"title": next(iter(attrs.get("title", [])), ""),
                 "authors": [x for x in attrs.get("creator", []) if x],
                 "language": next(iter(attrs.get("language", [])), ""),
                 "date": next(iter(attrs.get("date", [])), ""),
-                "isbn": isbn, "publisher": next(iter(attrs.get("publisher", [])), ""),
+                "isbn": isbn, "isbn_candidates": candidates,
+                "publisher": next(iter(attrs.get("publisher", [])), ""),
                 "metadata_source": "epub-package"}
 
 
@@ -122,9 +133,11 @@ def pdf_metadata(path, pages):
     if reader.is_encrypted:
         return {"metadata_source": "filename", "note": "Encrypted PDF"}
     m = reader.metadata or {}
+    candidates = isbn_candidates([clean_text(m.get(k)) for k in ("/ISBN", "/ISBN10", "/ISBN13")])
     result = {"title": clean_text(m.get("/Title")),
               "authors": [clean_text(m.get("/Author"))] if m.get("/Author") else [],
-              "subject": clean_text(m.get("/Subject")), "metadata_source": "pdf-metadata"}
+              "subject": clean_text(m.get("/Subject")), "metadata_source": "pdf-metadata",
+              "isbn": candidates[0] if len(candidates) == 1 else "", "isbn_candidates": candidates}
     if pages:
         excerpts = []
         for i in range(min(pages, len(reader.pages))):
@@ -271,17 +284,28 @@ def validate_labels(labels):
             if key in label and (not isinstance(label[key], list)
                                  or not all(isinstance(x, str) for x in label[key])):
                 raise ValueError(f"{key} must be a list of strings")
-        for key in ("title", "language", "isbn", "evidence"):
+        for key in ("title", "language", "isbn", "evidence", "publisher", "publish_date", "work_id", "edition_id"):
             if key in label and label[key] is not None and not isinstance(label[key], str):
                 raise ValueError(f"{key} must be a string or null")
         if "year" in label and label["year"] is not None and type(label["year"]) not in (int, str):
             raise ValueError("year must be an integer, string, or null")
+        for key, pattern in (("work_id", WORK_ID), ("edition_id", EDITION_ID)):
+            if label.get(key) and not pattern.fullmatch(label[key]):
+                raise ValueError(f"Invalid Open Library {key}")
+        if "metadata_sources" in label:
+            sources = label["metadata_sources"]
+            if not isinstance(sources, dict) or not all(
+                field in ENRICH_FIELDS and isinstance(source, dict)
+                and all(isinstance(k, str) and isinstance(v, str) for k, v in source.items())
+                for field, source in sources.items()
+            ):
+                raise ValueError("metadata_sources must map bibliographic fields to source records")
     return labels["books"]
 
 
 # A workspace is explicit local state, separate from the immutable book source.
 WORKSPACE_FILES = {"profile": "profile.json", "inventory": "inventory.json",
-                   "labels": "classifications.json"}
+                   "labels": "classifications.json", "cache": "metadata-cache.json"}
 
 
 def workspace_paths(value):
@@ -335,6 +359,8 @@ def profile_root(profile, directory):
         raise ValueError("sample_pages must be an integer from 0 to 4")
     if type(profile.get("batch_size")) is not int or not 1 <= profile["batch_size"] <= 200:
         raise ValueError("batch_size must be an integer from 1 to 200")
+    if profile.get("naming", "original") not in NAMING_STYLES:
+        raise ValueError("naming must be original, title, or author-title")
     return root
 
 
@@ -368,7 +394,8 @@ def init_workspace(args):
         raise ValueError("Taxonomy file must contain a categories list")
     taxonomy = validate_taxonomy(data["categories"])
     profile = {"schema": 1, "source_root": str(root), "taxonomy": taxonomy,
-               "sample_pages": args.sample_pages, "batch_size": args.batch_size}
+               "sample_pages": args.sample_pages, "batch_size": args.batch_size,
+               "naming": args.naming}
     profile_root(profile, directory)
     # Support adoption of the v0.1.0 working directory without replacing its state.
     if paths["inventory"].exists():
@@ -456,7 +483,20 @@ def merge_labels(args):
         if "category" in patch and not category_allowed(patch["category"], profile):
             raise ValueError(f"Category is not in current taxonomy: {patch['category']!r}")
         # A partial patch must never reset the existing reading status or metadata.
-        merged[sha] = {**labels.get(sha, {}), **patch}
+        previous = labels.get(sha, {})
+        updated = {**previous, **patch}
+        if "metadata_sources" in previous or "metadata_sources" in patch:
+            sources = dict(previous.get("metadata_sources", {}))
+            incoming = patch.get("metadata_sources", {})
+            for field in ENRICH_FIELDS:
+                if field in patch and field not in incoming:
+                    sources.pop(field, None)  # an independently edited value has new evidence
+            for field, source in incoming.items():
+                if field not in patch:
+                    raise ValueError(f"Metadata provenance requires its field in the same patch: {field}")
+                sources[field] = source
+            updated["metadata_sources"] = sources
+        merged[sha] = updated
     data = {"books": merged}
     validate_labels(data)
     write_json(paths["labels"], data)
@@ -490,7 +530,15 @@ def get_records(args):
                   "year": label.get("year", None), "isbn": label.get("isbn", meta.get("isbn", "")),
                   "category": normalize_category(label.get("category", ["Unclassified"])),
                   "tags": label.get("tags", []), "confidence": label.get("confidence", "low"),
-                  "evidence": label.get("evidence", ""), "status": label.get("status", "unknown")}
+                  "evidence": label.get("evidence", ""), "status": label.get("status", "unknown"),
+                  "publisher": label.get("publisher", meta.get("publisher", "")),
+                  "publish_date": label.get("publish_date", ""),
+                  "work_id": label.get("work_id", ""), "edition_id": label.get("edition_id", ""),
+                  "title_source": "label" if label.get("title") else meta.get("title_source", "filename"),
+                  "isbn_candidates": isbn_candidates([label.get("isbn"), *[
+                      v for e in entries for v in [e["metadata"].get("isbn"), *list_of(e["metadata"].get("isbn_candidates"))]
+                  ]]),
+                  "metadata_sources": label.get("metadata_sources", {})}
         records.append(record)
     return Path(inv["source_root"]).resolve(), records
 
@@ -508,6 +556,92 @@ def report_output(args, path, root):
     else:
         protected = (args.inventory, args.labels)
     return safe_report(path, root, protected)
+
+
+
+def read_metadata_cache(path):
+    if not path.exists():
+        return {"schema": 1, "books": {}}
+    cache = read_json(path)
+    if (not isinstance(cache, dict) or cache.get("schema") != 1
+            or not isinstance(cache.get("books"), dict)
+            or not all(valid_cache_item(value, key) for key, value in cache["books"].items())):
+        raise ValueError("Invalid metadata cache; preserve it for review and recreate explicitly")
+    return cache
+
+
+def enrich_isbn(args):
+    root, paths, _, _, _ = load_workspace(args.workspace)
+    _, records = get_records(argparse.Namespace(workspace=args.workspace, inventory=None, labels=None))
+    out = report_output(args, args.out, root)
+    cache = read_metadata_cache(paths["cache"])
+    candidates = {r["sha256"]: r["isbn_candidates"] for r in records}
+    allowed = {values[0] for values in candidates.values() if len(values) == 1}
+    requested = args.isbn or []
+    if args.allow_network:
+        normalized = isbn_candidates(requested)
+        if not requested or any(isbn13(x) is None for x in requested):
+            raise ValueError("Network lookup requires explicitly selected valid --isbn values")
+        if len(normalized) > MAX_LOOKUPS or len(requested) > MAX_LOOKUPS:
+            raise ValueError(f"Select at most {MAX_LOOKUPS} ISBNs per lookup")
+        if not set(normalized).issubset(allowed):
+            raise ValueError("Requested ISBN must match an unambiguous observed library identifier")
+    else:
+        if requested or args.refresh_cache:
+            raise ValueError("--isbn and --refresh-cache require explicit --allow-network approval")
+        normalized = []
+    attempted, errors = [], []
+    for isbn in normalized:
+        if isbn in cache["books"] and not args.refresh_cache:
+            continue
+        if attempted:
+            time.sleep(1.05)
+        attempted.append(isbn)
+        try:
+            item = fetch_isbn(isbn)
+            if not valid_cache_item(item, isbn):
+                raise ValueError("Provider returned invalid cache data")
+            cache["books"][isbn] = item
+            write_json(paths["cache"], cache)
+        except (OSError, ValueError) as exc:
+            errors.append({"isbn": isbn, "error": str(exc)})
+            break  # no automatic retry or further queries after a provider failure
+    rows = []
+    for book in records:
+        values = candidates[book["sha256"]]
+        row = {"sha256": book["sha256"], "title": book["title"], "observed_isbns": values,
+               "status": "no_valid_isbn" if not values else "ambiguous_isbn",
+               "proposed_patch": {}, "conflicts": {}}
+        if len(values) == 1:
+            isbn = values[0]
+            item = cache["books"].get(isbn)
+            row["status"] = "not_queried" if item is None else item["status"]
+            if item:
+                proposed, conflicts = metadata_suggestions(book, item)
+                provenance = {"provider": item["provider"], "isbn": isbn,
+                              "retrieved_at": item["retrieved_at"], "url": item["requested_url"]}
+                row["provenance"] = provenance
+                row["provider_record"] = item["record"]
+                row["conflicts"] = conflicts
+                if proposed:
+                    row["proposed_patch"] = {**proposed, "metadata_sources": {
+                        field: dict(provenance) for field in proposed}}
+        rows.append(row)
+    result = {"schema": 1, "provider": PROVIDER, "network_attempted": attempted,
+              "eligible_isbns": sorted(allowed), "uncached_isbns": sorted(allowed - cache["books"].keys()),
+              "errors": errors, "books": rows, "action": "review_only"}
+    write_json(out, result)
+    print(f"Metadata report: {len(rows)} books, {len(attempted)} lookups, {len(errors)} provider errors. {out}")
+    return 1 if errors else 0
+
+
+def relations(args):
+    root, records = get_records(args)
+    out = report_output(args, args.out, root)
+    groups = relation_groups(records)
+    write_json(out, {"schema": 1, "groups": groups, "action": "review_only",
+                     "note": "Candidate groups may overlap. None authorizes merging or deleting files."})
+    print(f"Exported {len(groups)} review-only relationship groups to {out}")
 
 
 def catalog(args):
@@ -530,12 +664,52 @@ def catalog(args):
     print(f"Exported {len(records)} distinct books to {out}")
 
 
-def portable_name(name, sha):
-    p = PurePosixPath(name)
-    stem = BAD.sub("_", p.stem).strip(" .")[:70] or "book"
+def portable_basename(stem, suffix, sha):
+    normalized = unicodedata.normalize("NFC", str(stem))
+    normalized = "".join("_" if unicodedata.category(c) in {"Cc", "Cf"} else c for c in normalized)
+    stem = BAD.sub("_", normalized).strip(" .")[:70]
+    # Bound UTF-8 component length as well as character count for portable filenames.
+    while len(stem.encode("utf-8")) > 180:
+        stem = stem[:-1]
+    stem = stem.strip(" .") or "book"
     if RESERVED.match(stem):
         stem = "_" + stem
-    return f"{stem}--{sha[:16]}{p.suffix.lower()}"
+    return f"{stem}--{sha[:16]}{suffix.lower()}"
+
+
+def portable_name(name, sha):
+    p = PurePosixPath(name)
+    return portable_basename(p.stem, p.suffix, sha)
+
+
+def selected_naming(args):
+    if args.naming:
+        return args.naming
+    if args.workspace:
+        _, _, profile, _, _ = load_workspace(args.workspace)
+        return profile.get("naming", "original")
+    return "original"
+
+
+def proposed_name(record, style):
+    source = PurePosixPath(record["paths"][0])
+    if style == "original":
+        return portable_name(record["paths"][0], record["sha256"])
+    title = clean_text(record.get("title")) or source.stem
+    authors = record.get("authors", [])
+    if style == "author-title" and authors:
+        title = f"{clean_text(authors[0], 32)} - {title}"
+    return portable_basename(title, source.suffix, record["sha256"])
+
+
+def filename_preview(args):
+    root, records = get_records(args)
+    out = report_output(args, args.out, root)
+    style = selected_naming(args)
+    rows = [{"sha256": r["sha256"], "source_paths": r["paths"], "title_source": r["title_source"],
+             "proposed_filename": proposed_name(r, style)} for r in records]
+    write_json(out, {"schema": 1, "naming": style, "books": rows, "action": "review_only"})
+    print(f"Previewed {len(rows)} names; no files renamed. {out}")
 
 
 def obsidian(args):
@@ -585,16 +759,19 @@ def plan(args):
     if inside(out, dest):
         raise ValueError("Write the plan outside the destination")
     ops, review = [], []
+    style = selected_naming(args)
     for r in records:
         if r["category"][0] == "Unclassified" or r["confidence"] == "low":
             review.append({"sha256": r["sha256"], "paths": r["paths"], "reason": "classification needs review"})
             continue
         rel = r["paths"][0]
-        target = PurePosixPath(*r["category"], portable_name(rel, r["sha256"])).as_posix()
+        target = PurePosixPath(*r["category"], proposed_name(r, style)).as_posix()
         ops.append({"source": rel, "target": target, "sha256": r["sha256"],
                     "duplicates_skipped": r["paths"][1:]})
     plan_data = {"schema": 1, "mode": "copy", "source_root": str(root),
-                 "destination_root": str(dest), "operations": ops, "review": review}
+                 "destination_root": str(dest), "naming": style, "operations": ops, "review": review}
+    if args.workspace:
+        plan_data["workspace_root"] = str(directory)
     write_json(out, plan_data)
     print(f"Planned {len(ops)} copies, {len(review)} groups held for review. {out}")
 
@@ -602,8 +779,10 @@ def plan(args):
 def apply(args):
     if not args.confirm_copy:
         raise ValueError("Copy requires --confirm-copy after manual review")
-    plan_data = read_json(args.plan)
-    if plan_data.get("mode") != "copy" or plan_data.get("schema") != 1:
+    plan_bytes = Path(args.plan).read_bytes()
+    plan_data = json.loads(plan_bytes.decode("utf-8-sig"))
+    if (not isinstance(plan_data, dict) or plan_data.get("mode") != "copy"
+            or plan_data.get("schema") != 1 or not isinstance(plan_data.get("operations"), list)):
         raise ValueError("Unsupported plan format")
     root = Path(plan_data["source_root"]).resolve(strict=True)
     dest = Path(plan_data["destination_root"]).resolve()
@@ -628,33 +807,63 @@ def apply(args):
         if target.exists() and (not target.is_file() or digest(target) != sha):
             raise ValueError(f"Conflicting destination exists: {target}")
         preflight.append((src, target, sha, op))
+    log_path = None
+    if args.log:
+        protected = [Path(args.plan)]
+        if plan_data.get("workspace_root"):
+            _, state = workspace_paths(plan_data["workspace_root"])
+            protected.extend(state.values())
+        log_path = safe_report(args.log, root, protected)
+        if inside(log_path, dest):
+            raise ValueError("Copy log must be outside the destination")
+        if log_path.exists():
+            raise ValueError("Copy log already exists; choose a new path")
+        log_path.parent.mkdir(parents=True, exist_ok=True)
     copied, skipped, errors = 0, 0, []
-    for src, target, sha, op in preflight:
-        created = False
-        try:
-            src = local_path(root, op["source"])
-            target = local_path(dest, op["target"])
-            if target.exists():
-                if target.is_file() and digest(target) == sha:
-                    skipped += 1
-                    continue
-                raise ValueError("Conflicting destination")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            local_path(dest, op["target"])
-            with src.open("rb") as src_file, target.open("xb") as dest_file:
-                created = True
-                shutil.copyfileobj(src_file, dest_file, 1024 * 1024)
-            if digest(target) != sha:
-                raise ValueError("Copied bytes do not match approved SHA-256")
-            copied += 1
-        except (OSError, ValueError) as e:
-            if created:
-                # Remove only the incomplete copy created by this invocation.
-                try:
-                    target.unlink()
-                except OSError as cleanup:
-                    errors.append(f"{target}: cleanup failed: {cleanup}")
-            errors.append(f"{src}: {e}")
+    def record(log_file, value):
+        if log_file is not None:
+            log_file.write(json.dumps(value, ensure_ascii=False) + "\n")
+            log_file.flush()
+    with (log_path.open("x", encoding="utf-8") if log_path else nullcontext(None)) as log_file:
+        record(log_file, {"schema": 1, "type": "header", "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
+                          "source_root": str(root), "destination_root": str(dest), "started_at": now_utc()})
+        for src, target, sha, op in preflight:
+            created = False
+            outcome = {"type": "copy", "source": op["source"], "target": op["target"], "sha256": sha}
+            try:
+                src = local_path(root, op["source"])
+                target = local_path(dest, op["target"])
+                if target.exists():
+                    if target.is_file() and digest(target) == sha:
+                        skipped += 1
+                        outcome["status"] = "already_present"
+                    else:
+                        raise ValueError("Conflicting destination")
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    local_path(dest, op["target"])
+                    with src.open("rb") as src_file, target.open("xb") as dest_file:
+                        created = True
+                        shutil.copyfileobj(src_file, dest_file, 1024 * 1024)
+                    if digest(target) != sha:
+                        raise ValueError("Copied bytes do not match approved SHA-256")
+                    copied += 1
+                    outcome["status"] = "copied"
+            except (OSError, ValueError) as e:
+                if created:
+                    # Remove only the incomplete copy created by this invocation.
+                    try:
+                        target.unlink()
+                    except OSError as cleanup:
+                        errors.append(f"{target}: cleanup failed: {cleanup}")
+                        outcome["cleanup_error"] = str(cleanup)
+                errors.append(f"{src}: {e}")
+                outcome["status"] = "error"
+                outcome["error"] = str(e)
+            # A logging failure must never remove a verified copy.
+            record(log_file, outcome)
+        record(log_file, {"type": "summary", "copied": copied, "already_present": skipped,
+                          "errors": len(errors), "finished_at": now_utc()})
     print(f"Copied {copied}; already present {skipped}; errors {len(errors)}. Originals unchanged.")
     for error in errors:
         print(error, file=sys.stderr)
@@ -677,6 +886,7 @@ def main():
     p.add_argument("--taxonomy", help="JSON file with a categories list")
     p.add_argument("--sample-pages", type=int, choices=range(0, 5), default=0)
     p.add_argument("--batch-size", type=int, default=25)
+    p.add_argument("--naming", choices=NAMING_STYLES, default="original")
     p.set_defaults(func=init_workspace)
     p = sub.add_parser("refresh-workspace", help="Rescan while preserving classifications")
     p.add_argument("--workspace", required=True)
@@ -692,7 +902,15 @@ def main():
     p.add_argument("--workspace", required=True)
     p.add_argument("--updates", required=True)
     p.set_defaults(func=merge_labels)
-    for command, func in (("catalog", catalog), ("obsidian", obsidian), ("plan", plan)):
+    p = sub.add_parser("enrich-isbn", help="Preview ISBN metadata; optional approved network lookup")
+    p.add_argument("--workspace", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--allow-network", action="store_true")
+    p.add_argument("--isbn", action="append", help="Explicitly approved observed ISBN (repeat up to 10)")
+    p.add_argument("--refresh-cache", action="store_true")
+    p.set_defaults(func=enrich_isbn)
+    for command, func in (("catalog", catalog), ("obsidian", obsidian), ("plan", plan),
+                          ("relations", relations), ("filename-preview", filename_preview)):
         p = sub.add_parser(command)
         p.add_argument("--workspace")
         p.add_argument("--inventory")
@@ -700,10 +918,13 @@ def main():
         p.add_argument("--out-dir" if command == "obsidian" else "--out", required=True)
         if command == "plan":
             p.add_argument("--destination", required=True)
+        if command in {"plan", "filename-preview"}:
+            p.add_argument("--naming", choices=NAMING_STYLES)
         p.set_defaults(func=func)
     p = sub.add_parser("apply", help="Apply a reviewed copy plan without overwriting")
     p.add_argument("--plan", required=True)
     p.add_argument("--confirm-copy", action="store_true")
+    p.add_argument("--log", help="New JSONL operation report outside source and destination")
     p.set_defaults(func=apply)
     args = parser.parse_args()
     try:
