@@ -1,0 +1,4 @@
+interface:
+  display_name: "Personal Library Manager"
+  short_description: "Catalog, classify, and organize your ebook library"
+  default_prompt: "Use $personal-library-manager to scan and classify my ebook library without moving any files."
