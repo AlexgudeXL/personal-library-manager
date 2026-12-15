@@ -137,7 +137,7 @@ python skills/personal-library-manager/scripts/reading.py session --workspace WO
 python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
 ```
 
-支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。学习计划、复习提醒和 Obsidian 整合留待后续开发。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
+支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。下方学习路径模块支持保存计划与按需复习日期查询；Obsidian 整合及后台通知尚未提供。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
 
 ## 书籍难度与前置知识（v0.3.0 开发中）
 
@@ -149,7 +149,20 @@ python skills/personal-library-manager/scripts/learning.py merge-assessments --w
 python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --review
 ```
 
-由 Codex 准备评估更新文件，本地 CLI 负责验证和增量保存，不能独立判断或验证语义难度。低置信度或缺失信息进入审核队列；仅有文件名证据时不得标为中、高置信度。详见[学习评估指南](skills/personal-library-manager/references/learning.md)。个性化学习路径将于后续阶段提供。
+由 Codex 准备评估更新文件，本地 CLI 负责验证和增量保存，不能独立判断或验证语义难度。低置信度或缺失信息进入审核队列；仅有文件名证据时不得标为中、高置信度。详见[学习评估指南](skills/personal-library-manager/references/learning.md)。下方学习路径模块可利用这些评估。
+
+## 个性化学习路径（v0.3.0 开发中）
+
+根据用户确认的已掌握知识、书库中可信且完整的学习评估以及具体目标知识点，生成前置知识优先的阅读路径，可预览、保存和查看计划。
+
+```powershell
+python skills/personal-library-manager/scripts/study.py set-profile --workspace WORK --known-topic "线性代数"
+python skills/personal-library-manager/scripts/study.py preview --workspace WORK --title "神经算子学习" --goal-topic "神经算子"
+python skills/personal-library-manager/scripts/study.py save --workspace WORK --id operators --title "神经算子学习" --goal-topic "神经算子"
+python skills/personal-library-manager/scripts/study.py show --workspace WORK --id operators
+```
+
+通过规范化后精确匹配知识点名称，列出未解决的知识缺口及当前可开始阅读的书籍，不自动推断阅读完成等于掌握知识。用户确认知识后可重新查看学习路径；计划及背景本地保存于 `study.json`。可登记复习日期并按需查询到期计划，尚无后台提醒通知。详见[学习路径指南](skills/personal-library-manager/references/study.md)。
 
 ## 双扫描模式（v0.2.2）
 

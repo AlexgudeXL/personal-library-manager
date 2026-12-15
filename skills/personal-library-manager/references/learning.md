@@ -111,7 +111,7 @@ The CLI checks schema, confidence limits, duplicate names and hash identity;
 it cannot verify the truth of submitted evidence or the semantic correctness
 of a prerequisite. Do not invent sources, fill unknowns to satisfy a queue,
 or treat topical overlap as proof of a dependency between two books.
-Personalized learning paths and book-to-book matching are future work.
+The [study planner](study.md) suggests potential prerequisite providers from exact topic matches, without claiming verified book-to-book dependencies or mastery.
 
 ## State, privacy and compatibility
 

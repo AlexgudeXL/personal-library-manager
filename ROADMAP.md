@@ -50,7 +50,7 @@ Implemented in v0.2.0:
 
 - [x] Phase 1: persistent user-reported reading progress and sessions; basic recorded-time summaries, history retention and workspace compatibility.
 - [x] Phase 2: evidence-based difficulty rubric, prerequisite suggestions, topics and background; independent validated assessments with bounded pending/review queues.
-- [ ] Phase 3: personalized learning paths, reading lists and optional review reminders with explicit uncertainty.
+- [x] Phase 3: explicit user knowledge profile, prerequisite-aware path previews and saved reading lists, unresolved goal reporting, live readiness, optional review-date due queries (no background notifications).
 - [ ] Phase 4: Obsidian reading-note integration and richer reading statistics.
 - [ ] Phase 5: real-library pilot, cross-platform validation, documentation review and release.
 

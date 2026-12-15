@@ -125,7 +125,7 @@ python skills/personal-library-manager/scripts/reading.py session --workspace WO
 python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
 ```
 
-Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; reminders, learning plans and Obsidian integration are future phases. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
+Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; the study planner below supports saved paths and on-demand review dates; Obsidian integration and background notifications are not provided. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
 
 ### Book difficulty and prerequisites (v0.3.0 development)
 
@@ -137,7 +137,20 @@ python skills/personal-library-manager/scripts/learning.py merge-assessments --w
 python skills/personal-library-manager/scripts/learning.py pending --workspace WORK --review
 ```
 
-The agent prepares the update file using observed, approved evidence. Unknown values are retained and low-confidence or incomplete assessments enter review; the CLI does not itself infer or verify semantic difficulty. See the [learning assessment guide](skills/personal-library-manager/references/learning.md). Personalized learning paths remain a later development phase.
+The agent prepares the update file using observed, approved evidence. Unknown values are retained and low-confidence or incomplete assessments enter review; the CLI does not itself infer or verify semantic difficulty. See the [learning assessment guide](skills/personal-library-manager/references/learning.md). The study planner below can use these assessments.
+
+### Personalized learning paths (v0.3.0 development)
+
+Use a reader profile of explicitly confirmed topics and current medium/high-confidence, complete book assessments to preview a prerequisite-ordered path toward concrete learning goals. Save reviewed paths/reading lists and inspect current reading readiness without automatically inferring mastery.
+
+```bash
+python skills/personal-library-manager/scripts/study.py set-profile --workspace WORK --known-topic "Linear algebra"
+python skills/personal-library-manager/scripts/study.py preview --workspace WORK --title "Neural operators" --goal-topic "Neural operators"
+python skills/personal-library-manager/scripts/study.py save --workspace WORK --id operators --title "Neural operators" --goal-topic "Neural operators"
+python skills/personal-library-manager/scripts/study.py show --workspace WORK --id operators
+```
+
+The planner uses normalized exact topic names, reports unresolved prerequisites and excludes uncertain or unavailable books. It is deterministic, not an optimal or semantic AI scheduling engine. Saved paths and profile are local in `study.json`; optional user-selected review dates support on-demand due queries, not notifications. See the [study guide](skills/personal-library-manager/references/study.md).
 
 ### Dual scan modes (v0.2.2)
 

@@ -15,6 +15,11 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - Bounded pending/review queues, validated full-record batch merges, history retention by SHA-256, and protection of learning state from report overwrites.
 - Explicit uncertainty and confidence limits based on submitted source types; no standalone AI inference, book-to-book dependency claims or semantic accuracy guarantee.
 
+### Added (v0.3.0 Phase 3 development)
+- A local study profile of explicitly confirmed knowledge and goal-based, prerequisite-ordered path previews using exact topic matches.
+- Select potential prerequisite providers without inventing mastery; report unresolved goals, cycles without reachable alternatives, low-confidence exclusions and recommended knowledge.
+- Save/review ordered reading lists with live reading readiness, assessment-change detection, explicit replacement and optional on-demand review dates in protected `study.json`. No background reminder or external calendar integration.
+
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 
 ### Added

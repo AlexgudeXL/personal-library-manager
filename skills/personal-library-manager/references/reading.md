@@ -51,8 +51,9 @@ For a retry use the same book, ID, explicit date, duration and note; identical
 retries are no-ops, conflicting retries are rejected. A different ID creates
 a new session even if its other details match. Ordinary progress updates do not
 log sessions and sessions do not update progress. Session editing/deletion,
-reading lists, reminders, rich statistics and Obsidian integration are not
-implemented in this phase.
+rich statistics and Obsidian integration are not implemented here. The separate
+[study planner](study.md) supports saved reading paths and on-demand review dates,
+not background reminders.
 
 ## State and safety
 
