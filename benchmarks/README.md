@@ -128,3 +128,57 @@ Single runs on different hardware, filesystems and Python versions: not an
 OS-controlled comparison. Both used the same 41 MB synthetic workload. Do not
 extrapolate these measurements to large real PDFs or interpret them as
 classification accuracy.
+
+
+## Compare strict and fast scanning | 双模式对比（v0.2.2）
+
+The v0.2.2 release accepts an independent `--scan-mode strict|fast` option.
+The default is strict; the `--profile fast` option remains a fixture profile,
+not a scan mode.
+
+```sh
+python benchmarks/run_benchmark.py --books 10000 --scan-mode strict --report strict.json
+python benchmarks/run_benchmark.py --books 10000 --scan-mode fast --report fast.json
+python benchmarks/run_benchmark.py --books 25 --scan-mode fast --copy
+```
+
+The initial scan hashes every file in both modes. For supported local file
+identities, unchanged fast refresh reuses all 10,100 hashes; incremental fast
+refresh hashes 300 new, modified or renamed paths and reuses 9,900. The report's
+`scan_counts` records computed hashes, reused hashes and hashed bytes per stage.
+The suite validates each path/hash against its fixture ground truth and retains
+existing copy checks. Timings include inventory JSON and subprocess time.
+The small fixtures may be too small for avoiding content reads to noticeably
+improve elapsed time; compare both modes on the same system without competing
+workloads. No speedup threshold is asserted.
+
+初次扫描依然完整哈希；新报告记录每个阶段真实哈希次数、复用次数与读取的
+哈希字节数。文件系统缺少可靠文件标识时，快速模式也会重新哈希。
+两种模式用相同的虚构数据集，不应把减少的哈希工作量直接视作相同的耗时降幅。
+
+A local Linux/Python 3.12 development comparison after reducing redundant file
+stat calls passed both 10,000-book runs. Strict vs fast elapsed seconds:
+initial 2.47 vs 2.36, unchanged 2.06 vs 1.62, incremental 2.20 vs 1.49.
+The incremental scan reduced freshly hashed bytes from 41,556,742 to
+1,222,166. A previous trial showed weaker wall-clock improvement, so these
+single-run figures are illustrative.
+
+
+### Windows v0.2.2 comparison | Windows 双模式实测
+
+Contributor-reported single runs on Windows with Python 3.11.2:
+
+| Stage | Strict | Fast | Reduction |
+|---|---:|---:|---:|
+| Initial scan | 33.18 s | 23.18 s | Not attributable to cache (both hash all files) |
+| Unchanged refresh | 31.69 s | 5.54 s | 82.5% (5.72×) |
+| Incremental refresh | 30.01 s | 6.16 s | 79.5% (4.87×) |
+| Unchanged hashes computed | 10,100 | 0 | 100% |
+| Incremental hashes computed | 10,200 | 300 | 97.1% |
+
+Both runs passed the same deterministic workload (10,000 distinct
+books, 10,100 initial files, about 41 MB), retaining 10,000 labels and
+reporting 200 pending hashes. A separate 25-book fast-mode copy
+verification was reported as passed. These are observed single-run
+measurements, not a promised speedup or evidence of semantic accuracy;
+fast mode does not cryptographically validate cached files.

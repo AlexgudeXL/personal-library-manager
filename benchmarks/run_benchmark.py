@@ -25,8 +25,8 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
-def benchmark(books, profile, copy=False):
-    timings = {}
+def benchmark(books, profile, copy=False, scan_mode="strict"):
+    timings, scan_counts = {}, {}
 
     def run(stage, *args):
         started = perf_counter()
@@ -55,6 +55,21 @@ def benchmark(books, profile, copy=False):
         original_hashes = set(expected.values())
         duplicate_count = len(manifest["duplicates"])
 
+        def refresh(stage):
+            run(stage, "refresh-workspace", "--workspace", work, "--scan-mode", scan_mode)
+            data = inventory()
+            counts = data["scan_stats"]
+            check(data["scan_mode"] == scan_mode and
+                  counts["hashed_files"] + counts["reused_hashes"] == len(data["files"]),
+                  "scan counters mismatch")
+            check(counts["hashed_bytes"] == sum(x["size_bytes"] for x in data["files"]
+                                               if x["hash_source"] == "computed"),
+                  "hashed byte counter mismatch")
+            if scan_mode == "strict" or stage == "initial_scan":
+                check(counts["reused_hashes"] == 0, "strict or initial scan reused hashes")
+            scan_counts[stage] = counts
+            return data
+
         def inventory():
             data = read(inventory_path)
             check(not data["errors"], f"scan errors: {data['errors'][:3]}")
@@ -64,8 +79,7 @@ def benchmark(books, profile, copy=False):
             return data
 
         run("init", "init-workspace", "--root", source, "--workspace", work, "--batch-size", 25)
-        run("initial_scan", "refresh-workspace", "--workspace", work)
-        initial = inventory()
+        initial = refresh("initial_scan")
         byte_count = sum(x["size_bytes"] for x in initial["files"])
         by_path = {x["path"]: x for x in initial["files"]}
         for book in manifest["books"]:
@@ -92,8 +106,16 @@ def benchmark(books, profile, copy=False):
         updates = base / "updates.json"
         updates.write_text(json.dumps({"books": labels}), encoding="utf-8")
         run("merge_labels", "merge-labels", "--workspace", work, "--updates", updates)
-        run("unchanged_scan", "refresh-workspace", "--workspace", work)
-        inventory()
+        unchanged_inv = refresh("unchanged_scan")
+        if scan_mode == "fast":
+            # Filesystems without usable IDs may fall back to a full hash.
+            initial_signatures = {x["path"]: x["file_signature"] for x in initial["files"]}
+            expected_reuse = sum(x["file_signature"]["inode"] > 0
+                                 and x["file_signature"]["device"] >= 0
+                                 and initial_signatures[x["path"]] == x["file_signature"]
+                                 for x in unchanged_inv["files"])
+            check(scan_counts["unchanged_scan"]["reused_hashes"] == expected_reuse,
+                  "fast reuse count does not match eligible stable file identities")
         unchanged = queue("unchanged_queue")
         check(unchanged["pending_total"] == 0 and unchanged["review_total"] == 1,
               "unchanged refresh unexpectedly changes queues")
@@ -102,23 +124,29 @@ def benchmark(books, profile, copy=False):
         # Only mutate files created inside our temporary directory. Avoid duplicate originals.
         changes = min(100, max(1, books // 10))
         candidates = manifest["books"][duplicate_count:duplicate_count + 2 * changes]
+        changed_paths = set()
         for book in candidates[:changes]:
             old = source / book["path"]
             new = old.with_name("renamed - " + old.name)
             old.rename(new)
-            expected[new.relative_to(source).as_posix()] = expected.pop(book["path"])
+            renamed_path = new.relative_to(source).as_posix()
+            expected[renamed_path] = expected.pop(book["path"])
+            changed_paths.add(renamed_path)
         for book in candidates[changes:]:
             path = source / book["path"]
             write_book(path, book, revision=1)
             expected[book["path"]] = sha256(path)
+            changed_paths.add(book["path"])
         for index in range(books, books + changes):
             book = spec(index, profile)
             path = source / book["path"]
             write_book(path, book)
             expected[book["path"]] = sha256(path)
+            changed_paths.add(book["path"])
 
-        run("incremental_scan", "refresh-workspace", "--workspace", work)
-        inventory()
+        incremental_inv = refresh("incremental_scan")
+        check(all(x["hash_source"] == "computed" for x in incremental_inv["files"]
+                  if x["path"] in changed_paths), "changed/new/renamed paths reused a hash")
         pending = queue("incremental_queue")
         added_hashes = set(expected.values()) - original_hashes
         check(len(added_hashes) == 2 * changes and pending["pending_total"] == len(added_hashes)
@@ -160,6 +188,7 @@ def benchmark(books, profile, copy=False):
             "renamed": changes, "modified": changes, "added": changes,
             "pending_after_refresh": pending["pending_total"], "review_after_refresh": 1,
             "historical_labels_preserved": len(labels), "plan_copies": len(eligible),
+            "scan_mode": scan_mode, "scan_counts": scan_counts,
             "plan_review": len(plan["review"]), "copy_verified": copy, "seconds": timings,
         }
 
@@ -168,6 +197,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--books", type=int, default=100, metavar="10..10000")
     parser.add_argument("--profile", choices=PROFILES, default="mixed")
+    parser.add_argument("--scan-mode", choices=("strict", "fast"), default="strict",
+                        help="Compare identical generated workloads using strict or fast hashing")
     parser.add_argument("--copy", action="store_true", help="Also copy and verify synthetic books inside temp storage")
     parser.add_argument("--report", type=Path, help="Optional new JSON report; no overwrite")
     args = parser.parse_args()
@@ -176,7 +207,7 @@ def main():
     try:
         if args.report is not None and args.report.exists():
             raise FileExistsError(f"report already exists: {args.report}")
-        result = benchmark(args.books, args.profile, args.copy)
+        result = benchmark(args.books, args.profile, args.copy, args.scan_mode)
         if args.report is not None:
             with args.report.open("x", encoding="utf-8") as stream:
                 json.dump(result, stream, indent=2)

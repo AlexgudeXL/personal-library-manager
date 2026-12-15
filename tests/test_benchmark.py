@@ -52,9 +52,11 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(original, report.read_bytes())
 
     def test_fast_profile_preview(self):
-        result = self.cli("run_benchmark.py", "--books", 10, "--profile", "fast")
+        result = self.cli("run_benchmark.py", "--books", 10, "--profile", "fast", "--scan-mode", "fast")
         data = json.loads(result.stdout)
         self.assertEqual(data["profile"], "fast")
+        self.assertEqual(data["scan_mode"], "fast")
+        self.assertEqual(data["scan_counts"]["initial_scan"]["reused_hashes"], 0)
         self.assertEqual(data["plan_copies"], 8)
         self.assertFalse(data["copy_verified"])
 

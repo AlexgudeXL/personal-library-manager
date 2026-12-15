@@ -2,7 +2,23 @@
 
 Notable changes are recorded here. This project follows semantic versioning; pre-1.0 interfaces may evolve, with migration guidance when persisted formats change.
 
-## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.1...main)
+## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.2...main)
+
+## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
+
+### Added
+- Opt-in fast scan mode for trusted local collections; strict SHA-256 remains default.
+- Conservative same-path stat signatures, legacy and missing-identity fallback, explicit computed/cached provenance and scan counters.
+- Benchmark scan-mode comparison and regression coverage for cache invalidation, old records and copy refusal.
+
+### Changed
+- Copy preflight verifies skipped duplicate sources as well as selected sources. No copy approval or original-file protection is removed.
+
+### Validation
+- 36 automated tests passed locally; both push and pull request CI succeeded on Windows, macOS and Linux with Python 3.10 and 3.12 (before the release documentation-only update).
+- Both strict and fast passed 10,000-book workloads on Linux and Windows; both platforms also passed 25-book fast-mode verified copying.
+- In a single Windows comparison, unchanged refresh decreased from 31.69 s to 5.54 s (82.5%) and incremental refresh from 30.01 s to 6.16 s (79.5%). Incremental hashing decreased from 10,200 to 300 files, preserving all 10,000 labels.
+- Synthetic fixtures are small (~41 MB total). Performance is hardware and filesystem dependent; fast mode does not prove unchanged content. Real-library throughput and live ISBN enrichment remain separate validation tasks.
 
 ## [0.2.1](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.1) — 2026-12-15
 

@@ -44,7 +44,20 @@ python scripts/library.py refresh-workspace --workspace "WORK"
 python scripts/library.py pending --workspace "WORK" --out "WORK/batch.json"
 ```
 
-Refresh always verifies file bytes with SHA-256; it reuses metadata when the hash, format and sample setting match, including after a rename. Filename-derived titles follow the currently scanned filenames. `--reextract` disables metadata reuse (for example after installing a PDF parser). No historical label is removed if a file is absent.
+Strict refresh (the default) verifies every file's bytes with SHA-256; it reuses metadata when the hash, format and sample setting match, including after a rename. Filename-derived titles follow the currently scanned filenames. No historical label is removed if a file is absent.
+
+### Dual scan modes (v0.2.2)
+
+```bash
+python scripts/library.py refresh-workspace --workspace "WORK" --scan-mode strict
+python scripts/library.py refresh-workspace --workspace "WORK" --scan-mode fast
+```
+
+Both one-off `scan` and `refresh-workspace` accept `--scan-mode strict|fast`. Fast is explicit per invocation; it does not silently change the workspace default. For one-off scans provide `--previous` to reuse evidence. Fast hashes a file unless the previous inventory has the same root, exact relative path, format, sample setting, file size, nanosecond modification and change/creation times, device and usable file ID. A new or renamed file, missing/invalid signature, unavailable file ID or changed sampling setting falls back to hashing. `--reextract` forces fresh hashing and metadata extraction (workspace refresh).
+
+The inventory preserves schema 1 for older consumers, adding optional per-file `file_signature`, `hash_source` (computed/cached), `scan_mode` and `scan_stats` (hashed files, reused hashes, hashed bytes). Legacy inventories lacking evidence are refreshed normally, without deleting existing labels.
+
+Fast mode is an optimization for a trusted local, stable collection, **not** full content verification. File timestamps and identities may be stale, reused or manipulated; Windows change-time semantics differ, and some filesystems do not give usable file IDs. Files can also change after any scan. Strict mode rehashes all visible files. Use strict mode for integrity checks, suspect changes, migrated libraries and before approving a real organization plan. Copy preflight independently rehashes selected source files and skipped duplicates even when a plan was made after fast refresh; conflicts or mismatches require a fresh plan.
 
 The scan reports new, retained and not-seen hashes, path changes, scan errors, and the two queues. A missing file during a failed scan is not a confirmed deletion.
 

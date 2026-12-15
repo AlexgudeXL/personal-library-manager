@@ -11,6 +11,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import sys
 import tempfile
 import time
@@ -34,6 +35,7 @@ FIELDS = ["sha256", "paths", "size_bytes", "format", "title", "authors", "langua
           "publisher", "publish_date", "work_id", "edition_id", "title_source",
           "isbn_candidates", "metadata_sources"]
 NAMING_STYLES = ("original", "title", "author-title")
+SCAN_MODES = ("strict", "fast")
 
 
 def read_json(path):
@@ -200,20 +202,39 @@ def validate_inventory_source(inventory, root):
     group_files(inventory)
 
 
+def file_signature(info):
+    """Comparable local stat evidence, not a cryptographic proof of identity."""
+    return {"size": info.st_size, "mtime_ns": info.st_mtime_ns,
+            "ctime_ns": info.st_ctime_ns, "device": info.st_dev, "inode": info.st_ino}
+
+
+def reusable_signature(value, current):
+    # Legacy data, malformed evidence and filesystems without usable file IDs
+    # must never qualify for the stat-only shortcut.
+    return (isinstance(value, dict) and set(value) == set(current)
+            and all(type(v) is int for v in value.values())
+            and current["inode"] > 0 and current["device"] >= 0
+            and value == current)
+
+
 def scan(args):
     root = Path(args.root).expanduser().resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Source is not a directory")
     out = outside(args.out, root)
-    cache = {}
+    mode = getattr(args, "scan_mode", "strict")
+    if mode not in SCAN_MODES:
+        raise ValueError("scan mode must be strict or fast")
+    cache, prior_paths = {}, {}
     if args.previous:
         previous = read_json(args.previous)
         validate_inventory_source(previous, root)
         if previous.get("sample_pages") == args.sample_pages and not getattr(args, "reextract", False):
             for entry in previous["files"]:
-                if isinstance(entry.get("metadata"), dict):
-                    cache[(entry["sha256"], entry["format"])] = entry["metadata"]
+                cache[(entry["sha256"], entry["format"])] = entry["metadata"]
+                prior_paths[entry["path"]] = entry
     files, errors = [], []
+    stats = {"hashed_files": 0, "reused_hashes": 0, "hashed_bytes": 0}
     def walk_error(exc):
         errors.append({"path": str(exc.filename or root), "error": str(exc)})
     for current, dirs, names in os.walk(root, followlinks=False, onerror=walk_error):
@@ -221,32 +242,54 @@ def scan(args):
         dirs[:] = sorted(d for d in dirs if not is_link(current / d))
         for name in sorted(names):
             p = current / name
-            if (p.suffix.lower() not in EXTENSIONS or is_link(p)
-                    or not p.is_file()):
+            if p.suffix.lower() not in EXTENSIONS:
                 continue
             rel = p.relative_to(root).as_posix()
             try:
-                s1 = p.stat()
-                # Always hash bytes, including renamed and newly discovered files.
-                sha = digest(p)
+                # lstat avoids following file symlinks and replaces multiple
+                # repeated existence/type checks with one metadata lookup.
+                s1 = p.lstat()
+                if not stat.S_ISREG(s1.st_mode):
+                    continue
+                before = file_signature(s1)
                 fmt = p.suffix.lower()[1:]
-                key = (sha, fmt)
-                meta = cache.get(key)
-                if meta is None:
-                    meta = metadata(p, args.sample_pages)
+                prior = prior_paths.get(rel, {})
+                reuse = (mode == "fast" and prior.get("format") == fmt
+                         and prior.get("size_bytes") == before["size"]
+                         and prior.get("hash_source") in ("computed", "cached")
+                         and reusable_signature(prior.get("file_signature"), before))
+                if reuse:
+                    sha = prior["sha256"]
+                    # Keep metadata associated with the same path in fast mode.
+                    meta = dict(prior["metadata"])
                 else:
-                    meta = dict(meta)
-                    if meta.get("title_source") == "filename":
-                        meta["title"] = p.stem
-                s2 = p.stat()
-                if (s1.st_size, s1.st_mtime_ns) != (s2.st_size, s2.st_mtime_ns):
-                    raise ValueError("File changed during scan; retry")
-                cache[key] = meta
-                files.append({"path": rel, "sha256": sha, "size_bytes": s2.st_size,
-                              "format": fmt, "metadata": meta})
+                    sha = digest(p)
+                    meta = cache.get((sha, fmt))
+                    meta = metadata(p, args.sample_pages) if meta is None else dict(meta)
+                if meta.get("title_source") == "filename":
+                    meta["title"] = p.stem
+                # A cached record is a snapshot of the single lstat observation:
+                # no content read occurred between two stats. A freshly hashed
+                # file must pass a second stat after the content/metadata read.
+                after = before
+                if not reuse:
+                    s2 = p.lstat()
+                    after = file_signature(s2)
+                    if not stat.S_ISREG(s2.st_mode) or before != after:
+                        raise ValueError("File changed during scan; retry")
+                cache[(sha, fmt)] = meta
+                files.append({"path": rel, "sha256": sha, "size_bytes": after["size"],
+                              "format": fmt, "metadata": meta, "file_signature": after,
+                              "hash_source": "cached" if reuse else "computed"})
+                if reuse:
+                    stats["reused_hashes"] += 1
+                else:
+                    stats["hashed_files"] += 1
+                    stats["hashed_bytes"] += after["size"]
             except (OSError, ValueError) as e:
                 errors.append({"path": rel, "error": str(e)})
     inv = {"schema": 1, "source_root": str(root), "sample_pages": args.sample_pages,
+           "scan_mode": mode, "scan_stats": stats,
            "files": sorted(files, key=lambda x: (x["path"].casefold(), x["path"])),
            "errors": errors}
     groups = group_files(inv)
@@ -255,6 +298,10 @@ def scan(args):
     write_json(out, inv)
     print(f"Scanned {len(files)} files; {len(groups)} distinct hashes; "
           f"{len(inv['duplicate_groups'])} duplicate groups; {len(errors)} scan errors. {out}")
+    print(f"Scan mode: {mode}; computed hashes: {stats['hashed_files']}; "
+          f"reused hashes: {stats['reused_hashes']}; bytes hashed: {stats['hashed_bytes']}.")
+    if stats["reused_hashes"]:
+        print("Fast scan reuses stat-matched hashes; run a strict scan for full content verification.")
 
 
 def valid_component(v):
@@ -434,7 +481,8 @@ def refresh_workspace(args):
     old_paths = {e["path"]: e["sha256"] for e in old["files"]} if old else {}
     scan(argparse.Namespace(root=root, out=paths["inventory"],
                             previous=paths["inventory"] if old else None,
-                            sample_pages=profile["sample_pages"], reextract=args.reextract))
+                            sample_pages=profile["sample_pages"], reextract=args.reextract,
+                            scan_mode=args.scan_mode))
     inventory = read_json(paths["inventory"])
     hashes = set(group_files(inventory))
     new_paths = {e["path"]: e["sha256"] for e in inventory["files"]}
@@ -804,6 +852,15 @@ def apply(args):
         seen.add(key)
         if not src.is_file() or digest(src) != sha:
             raise ValueError(f"Source is missing or changed; regenerate plan: {src}")
+        # A stat-matched duplicate might actually contain changed bytes.
+        # Verify skipped copies too, before creating any destination file.
+        duplicates = op.get("duplicates_skipped", [])
+        if not isinstance(duplicates, list):
+            raise ValueError("Invalid skipped duplicate paths")
+        for duplicate in duplicates:
+            skipped_source = local_path(root, duplicate)
+            if not skipped_source.is_file() or digest(skipped_source) != sha:
+                raise ValueError(f"Skipped duplicate is missing or changed; regenerate plan: {skipped_source}")
         if target.exists() and (not target.is_file() or digest(target) != sha):
             raise ValueError(f"Conflicting destination exists: {target}")
         preflight.append((src, target, sha, op))
@@ -877,6 +934,8 @@ def main():
     p.add_argument("--root", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--previous")
+    p.add_argument("--scan-mode", choices=SCAN_MODES, default="strict",
+                   help="Strict hashes all files (default); fast reuses matching stat evidence")
     p.add_argument("--reextract", action="store_true", help="Ignore cached metadata")
     p.add_argument("--sample-pages", type=int, choices=range(0, 5), default=0)
     p.set_defaults(func=scan)
@@ -890,6 +949,8 @@ def main():
     p.set_defaults(func=init_workspace)
     p = sub.add_parser("refresh-workspace", help="Rescan while preserving classifications")
     p.add_argument("--workspace", required=True)
+    p.add_argument("--scan-mode", choices=SCAN_MODES, default="strict",
+                   help="Strict hashes all files (default); fast reuses matching stat evidence")
     p.add_argument("--reextract", action="store_true")
     p.set_defaults(func=refresh_workspace)
     p = sub.add_parser("pending", help="Export a bounded classification or review queue")
