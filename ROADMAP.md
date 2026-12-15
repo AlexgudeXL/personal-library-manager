@@ -46,12 +46,13 @@ Implemented in v0.2.0:
 - [x] Validate dual-mode 10,000-book workloads and 25-book verified copies on Linux and Windows; all six CI matrix combinations passed.
 - [ ] Evaluate larger real-library file sizes and repeat performance measurements.
 
-## v0.3.0 — Personal Learning Assistant (planned)
+## v0.3.0 — Personal Learning Assistant (in development)
 
-- Reading lists, progress tracking, and review reminders.
-- Evidence-based book difficulty and prerequisite suggestions.
-- Personalized learning paths with explicit uncertainty.
-- Better Obsidian reading-note workflows.
+- [x] Phase 1: persistent user-reported reading progress and sessions; basic recorded-time summaries, history retention and workspace compatibility.
+- [ ] Phase 2: evidence-based book difficulty and prerequisite suggestions.
+- [ ] Phase 3: personalized learning paths, reading lists and optional review reminders with explicit uncertainty.
+- [ ] Phase 4: Obsidian reading-note integration and richer reading statistics.
+- [ ] Phase 5: real-library pilot, cross-platform validation, documentation review and release.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
 

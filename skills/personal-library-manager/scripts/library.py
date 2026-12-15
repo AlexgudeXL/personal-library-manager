@@ -352,7 +352,8 @@ def validate_labels(labels):
 
 # A workspace is explicit local state, separate from the immutable book source.
 WORKSPACE_FILES = {"profile": "profile.json", "inventory": "inventory.json",
-                   "labels": "classifications.json", "cache": "metadata-cache.json"}
+                   "labels": "classifications.json", "cache": "metadata-cache.json",
+                   "reading": "reading.json"}
 
 
 def workspace_paths(value):

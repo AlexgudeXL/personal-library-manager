@@ -4,6 +4,12 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 
 ## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.2...main)
 
+### Added (v0.3.0 Phase 1 development)
+- Local SHA-256-keyed reading state with explicit page, chapter or percentage progress and reading sessions (date, minutes, optional note and retry ID).
+- JSON viewing and basic recorded-time summaries; history is retained across renames, duplicate files and temporary absence.
+- Validation and atomic reading-state writes, with workspace report protection and no automatic status changes or book-file modifications.
+- Reading CLI reference, bilingual README updates, and synthetic regression tests.
+
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 
 ### Added

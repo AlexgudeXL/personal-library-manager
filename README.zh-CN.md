@@ -127,6 +127,18 @@ python skills/personal-library-manager/scripts/library.py filename-preview --wor
 
 同一 ISBN、共享作品 ID、规范化书名与完整作者信息可用于提示可能的版本或译本关系，但不能作为自动删除文件的依据。复制计划支持 `--naming original|title|author-title`，实际复制可通过 `--log` 生成新的 JSONL 操作记录，原书不被重命名或删除。完整说明见[元数据增强及文件命名指南](skills/personal-library-manager/references/enrichment.md)。
 
+## 阅读进度与阅读记录（v0.3.0 开发中）
+
+目前仅在开发分支提供，尚未包含在上方的 v0.2.2 稳定版安装中。已有工作区无需迁移，将 `HASH` 替换为索引或 CSV 中的完整书籍 SHA-256。
+
+```powershell
+python skills/personal-library-manager/scripts/reading.py progress --workspace WORK --sha256 HASH --page 45 --total 300
+python skills/personal-library-manager/scripts/reading.py session --workspace WORK --sha256 HASH --minutes 45 --note "第三章习题"
+python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
+```
+
+支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。学习计划、复习提醒和 Obsidian 整合留待后续开发。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
+
 ## 双扫描模式（v0.2.2）
 
 可显式使用 `refresh-workspace --workspace WORK --scan-mode fast` 复用符合条件的本地文件属性和历史哈希。默认依然是严格 SHA-256 扫描。`--scan-mode strict` 可随时完整校验，旧版记录、变更文件、缺少可用文件标识等情况下重新哈希。快速模式不等于完整内容校验；建议批准整理计划前先严格刷新。复制前独立验证被选中的源文件与计划跳过的重复文件。详见[工作区说明](skills/personal-library-manager/references/workspace.md)和[基准测试指南](benchmarks/README.md)。

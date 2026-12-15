@@ -115,6 +115,18 @@ python skills/personal-library-manager/scripts/library.py catalog --workspace "/
 
 Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures.
 
+### Reading progress and sessions (v0.3.0 development)
+
+Available on the development branch only, not in the stable v0.2.2 installation above. Existing workspaces need no migration. Replace `HASH` with a full book SHA-256 from the inventory/catalog.
+
+```bash
+python skills/personal-library-manager/scripts/reading.py progress --workspace WORK --sha256 HASH --page 45 --total 300
+python skills/personal-library-manager/scripts/reading.py session --workspace WORK --sha256 HASH --minutes 45 --note "Chapter 3 exercises"
+python skills/personal-library-manager/scripts/reading.py summary --workspace WORK
+```
+
+Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; reminders, learning plans and Obsidian integration are future phases. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
+
 ### Dual scan modes (v0.2.2)
 
 Explicitly use `refresh-workspace --workspace WORK --scan-mode fast` to reuse matching local file-stat evidence. Strict SHA-256 remains the default. Legacy or changed files and missing file IDs fall back to hashing; fast mode is not cryptographic verification. Use a strict refresh before approving organization. Copy preflight checks actual bytes of selected sources and skipped duplicates. See the [workspace guide](skills/personal-library-manager/references/workspace.md#dual-scan-modes-v022) and [benchmark guide](benchmarks/README.md).
