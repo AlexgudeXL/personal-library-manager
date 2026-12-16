@@ -56,6 +56,23 @@ class ExportBenchmarkTests(unittest.TestCase):
         self.assertEqual(data["stages"]["small_update"]["conflicts"], 1)
         self.assertNotIn("plm-export-bench-", result.stdout)
 
+    def test_shared_parent_checks_scale_with_directories_not_notes(self):
+        result = self.cli("--notes", 200, "--profile")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        for name in ("initial", "unchanged", "small_update"):
+            with self.subTest(stage=name):
+                stage = data["stages"][name]
+                self.assertTrue(stage["verified"])
+                profile = stage["profile"]
+                # Four managed directories. A few extra checks for writes are
+                # fine, but resolving every individual note defeats batching.
+                self.assertLessEqual(profile["path_resolve"]["calls"], 20)
+                self.assertLessEqual(profile["path_mkdir"]["calls"], 20)
+                if name != "initial":
+                    # Full content validation, never an mtime/size shortcut.
+                    self.assertGreaterEqual(profile["path_read_bytes"]["calls"], 200)
+
     def test_refuses_out_of_range_counts(self):
         for count in (9, 50001):
             with self.subTest(count=count):

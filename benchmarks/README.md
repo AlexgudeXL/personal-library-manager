@@ -348,3 +348,54 @@ not a Windows measurement or a real-book performance promise.
 Python 函数调用和包含嵌套调用的累计耗时，不能当作操作系统调用次数或将
 各累计耗时相加。后续在同一机器、环境和数据规模下比较优化前后结果；
 不要把单次合成测试当作真实书库或跨平台性能承诺。
+
+### Windows Phase 1 baseline | Windows 优化前基准
+
+Contributor report: Windows-10-10.0.26300-SP0, Python 3.11.2.
+
+| Notes | Profiling | Initial publication (s) | Unchanged (s) | Small update (s) |
+| ---: | --- | ---: | ---: | ---: |
+| 2,003 | enabled | 22.399 | 19.425 | 19.566 |
+| 20,003 | disabled | 270.861 | 308.213 | 303.643 |
+
+Independent verification for 20,003 notes took 253.309, 29.942 and 29.133 s,
+respectively. All three stages at both sizes verified output, manifest,
+manual/unmanaged notes and workspace preservation. In the profiled 2,003-note
+unchanged repeat, `checked_path` took 16.959 s of 19.424 s in
+`publish_notes` (~87.3%); `path_stat` and `path_lstat` were called 50,097
+and 40,076 times, respectively, and `path_resolve` 2,004 times.
+The checksum function took about 0.021 s (nested profiler measurements).
+Do not directly compare profiled and unprofiled times.
+
+### Phase 2 paired Linux comparison | Linux 优化前后对照
+
+Same local environment (Linux x86_64, Python 3.12.16), same benchmark and
+fixture, original publisher at Phase 1 commit f89c937 vs the Phase 2
+implementation. One run per version/size, not a performance guarantee.
+
+| 20,003 notes, unprofiled | Before (s) | After (s) |
+| --- | ---: | ---: |
+| Initial publication | 3.051 | 0.890 |
+| Unchanged | 1.917 | 0.701 |
+| Small update | 1.928 | 0.705 |
+
+| 2,003 notes, profiled unchanged repeat | Before | After |
+| --- | ---: | ---: |
+| Publication seconds | 0.670001 | 0.134123 |
+| Path.stat calls | 34,065 | 6,044 |
+| Path.lstat calls | 24,044 | 2,023 |
+| Path.resolve calls | 2,004 | 4 |
+| Path.read_bytes calls | 2,003 | 2,003 |
+
+Initial 2,003-note profiled Path.mkdir calls fell from 2,004 to 5.
+Both sizes passed all verification and preservation checks, including two
+updated files and one preserved manual conflict. Shared directory checks
+are cached only during preflight; individual leaves are still checked and
+all existing managed note contents are hashed on every export. Concurrent
+external modification during a publication remains unsupported. The
+benchmark's independent verification is intentionally unchanged.
+
+Repeat the two Windows commands above on the same machine to measure
+Phase 2. Results and new CI are pending; Linux speedups do not establish
+Windows speedups. 优化仅缓存单次预检中的共享父目录检查，每次仍逐文件
+校验真实内容。Windows 优化后数据和新版 CI 待验证。
