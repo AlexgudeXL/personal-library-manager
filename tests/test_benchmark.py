@@ -60,6 +60,31 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(data["plan_copies"], 8)
         self.assertFalse(data["copy_verified"])
 
+    def test_learning_benchmark_smoke_and_observable_preview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            report = base / "learning.json"
+            preview = base / "demo-vault"
+            result = self.cli("run_learning_benchmark.py", "--books", 10, "--profile", "fast",
+                              "--report", report, "--obsidian-preview", preview)
+            data = json.loads(result.stdout)
+            self.assertEqual(data, json.loads(report.read_text(encoding="utf-8")))
+            self.assertEqual(data["result"], "passed")
+            self.assertEqual(data["unique_books_initial"], 10)
+            self.assertEqual(data["planned_steps"], 8)
+            self.assertEqual(data["unresolved_goals"], 2)
+            self.assertEqual(data["recorded_minutes"], 155)
+            self.assertEqual(data["recorded_sessions"], 11)
+            self.assertEqual(data["historical_minutes"], 15)
+            self.assertTrue(data["manual_note_preserved"])
+            self.assertTrue(data["export_verified"])
+            self.assertTrue(data["sources_verified"])
+            self.assertTrue((preview / "Dashboard.md").is_file())
+            self.assertFalse((preview / ".plm-export.json").exists())
+            before = report.read_bytes()
+            self.cli("run_learning_benchmark.py", "--books", 10, "--report", report, ok=False)
+            self.assertEqual(report.read_bytes(), before)
+
 
 if __name__ == "__main__":
     unittest.main()

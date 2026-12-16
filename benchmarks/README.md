@@ -182,3 +182,104 @@ reporting 200 pending hashes. A separate 25-book fast-mode copy
 verification was reported as passed. These are observed single-run
 measurements, not a promised speedup or evidence of semantic accuracy;
 fast mode does not cryptographically validate cached files.
+
+## v0.3.0 learning workflow benchmark | 学习功能基准测试
+
+```sh
+python benchmarks/run_learning_benchmark.py --books 25 --profile mixed
+python benchmarks/run_learning_benchmark.py --books 10000 --profile fast --report learning-10000.json
+python benchmarks/run_learning_benchmark.py --books 25 --profile mixed --obsidian-preview plm-demo-vault
+```
+
+This independent benchmark uses new temporary synthetic files, the actual
+library/reading/learning/study/dashboard CLIs, and a deterministic assessment
+graph (chains of up to 25 topics with uncertain/unavailable goals). It
+validates the legacy workspace without creating any study state on reads,
+bulk assessment merge, exact prerequisite order, explicit knowledge
+confirmation, reading-session retry, totals/date filter, history retention,
+manifest checksums, reciprocal links and repeat-export protection. It checks
+that a manually edited synthetic note and unrelated note are kept and that all
+remaining original fixture bytes match their independently recorded SHA-256.
+
+To avoid timing thousands of sequential full-workspace rewrites, the benchmark
+bulk seeds **fictional** reading records, then exercises actual progress and
+session CLI mutations and validates the totals. Likewise, assessments are
+ground-truth fixtures, not predictions or accuracy measurements. The default
+fast profile uses very small placeholder files, not full-size PDF books.
+
+`--obsidian-preview` is optional and copies a static synthetic Markdown
+snapshot to a new folder (no overwrite and no manifest, since the original
+workspace is temporary). It includes a deliberate synthetic handwritten note
+and is suitable for opening as a separate test vault, not for refresh. Use
+only a small workload for manual inspection. Do not point it into a live or
+synced vault. The optional JSON `--report` must be a new path with an existing
+parent. Neither option accesses personal books.
+
+该基准测试覆盖阅读、难度评估、知识确认、学习路径、统计、Obsidian
+导出及手写笔记保护。批量模拟阅读记录直接作为测试数据注入，然后通过
+真实 CLI 验证及更新；不代表 AI 准确率或用户实际读书记录。模拟知识点
+相互依赖链长度最多 25。可选择生成独立的静态测试 vault，直接在 Obsidian
+中打开 Dashboard.md 检查链接；它不包含可供增量更新的清单。测试失败
+返回非零退出码，时间没有跨机器的硬性通过阈值。
+
+### One Linux validation run | 一次 Linux 实测（v0.3.0 development）
+
+Python 3.12.16, fast profile, 10,000 unique synthetic books, 10,100 physical
+files, 10,000 assessments, 10,001 recorded sessions and 20,003 Markdown files.
+
+| Stage | Seconds |
+| --- | ---: |
+| Merge learning assessments | 0.564 |
+| Reading summary | 0.462 |
+| Learning path preview (24 steps, 2 unresolved goals) | 0.506 |
+| Reading statistics | 0.436 |
+| Initial Obsidian export | 4.035 |
+| Unchanged repeat export | 3.463 |
+| Export after progress update and manual-note edit | 3.893 |
+
+All invariants passed, including exact source checksums, exported note
+checksums, manual note preservation and no inferred mastery. These are a
+single synthetic run, including process startup and I/O; not guaranteed real
+PDF performance or general-purpose AI quality.
+
+### One Windows validation run | 一次 Windows 实测（v0.3.0 development）
+
+Contributor-reported, Windows-10-10.0.26300-SP0, Python 3.11.2,
+fast profile, 10,000 unique synthetic books and 10,100 physical files.
+
+| Stage | Seconds |
+| --- | ---: |
+| Generate synthetic files | 245.561 |
+| Scan | 39.958 |
+| Merge learning assessments | 2.403 |
+| Reading summary | 2.033 |
+| Learning path preview (24 steps, 2 expected unresolved goals) | 2.117 |
+| Reading statistics | 2.078 |
+| Initial Obsidian export | 344.548 |
+| Verify export hashes | 214.149 |
+| Unchanged repeat export | 186.400 |
+| Export after progress update and manual-note edit | 208.368 |
+| Verify source hashes | 153.427 |
+
+The contributor report recorded 10,001 sessions, 150,005 minutes (including
+15 historical minutes), and 20,003 generated notes. The result was `passed`;
+`manual_note_preserved`, `export_verified`, `sources_verified`,
+`legacy_state_preserved` and `no_inferred_mastery` were all true.
+
+The sum of recorded stages was about 23 minutes 56 seconds (not an independent
+wall-clock measurement). Large-file-count stages dominated. In this run,
+Obsidian export was substantially slower than in the Linux run above.
+Different hardware, filesystem, Python version and caching/security software
+may affect results; this comparison does not isolate OS effects.
+These small synthetic fixtures do not measure real-PDF throughput or semantic
+assessment accuracy. Actual Obsidian rendering is a separate check.
+Future export performance work should preserve manual-note protections and
+integrity validation.
+
+Windows 实测同样通过了全部报告的安全性和完整性检查。大量笔记的导出及
+逐文件校验耗时较高，后续应在不削弱完整性或手写笔记保护的前提下优化。
+以上为单次合成数据测试，不代表实际书库性能、语义评估准确率或真实
+Obsidian 界面验收结果。
+
+See the [release validation checklist](RELEASE_CHECKLIST.md) for recorded
+validation and instructions to repeat the manual Obsidian and real-library pilot.

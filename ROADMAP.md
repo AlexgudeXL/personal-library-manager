@@ -46,12 +46,23 @@ Implemented in v0.2.0:
 - [x] Validate dual-mode 10,000-book workloads and 25-book verified copies on Linux and Windows; all six CI matrix combinations passed.
 - [ ] Evaluate larger real-library file sizes and repeat performance measurements.
 
-## v0.3.0 — Personal Learning Assistant (planned)
+## v0.3.0 — Personal Learning Assistant (released)
 
-- Reading lists, progress tracking, and review reminders.
-- Evidence-based book difficulty and prerequisite suggestions.
-- Personalized learning paths with explicit uncertainty.
-- Better Obsidian reading-note workflows.
+- [x] Phase 1: persistent user-reported reading progress and sessions; basic recorded-time summaries, history retention and workspace compatibility.
+- [x] Phase 2: evidence-based difficulty rubric, prerequisite suggestions, topics and background; independent validated assessments with bounded pending/review queues.
+- [x] Phase 3: explicit user knowledge profile, prerequisite-aware path previews and saved reading lists, unresolved goal reporting, live readiness, optional review-date due queries (no background notifications).
+- [x] Phase 4: date-filtered reading statistics, Obsidian dashboard and reciprocal book/topic/plan links, manifest-guarded safe refresh.
+- [x] Phase 5: final validation and release.
+  - [x] 86 local automated tests; Linux 10,000-book legacy strict/fast and learning benchmarks, 25-book verified copying, actual v0.2.2 synthetic compatibility check.
+  - [x] Contributor Windows 10,000-book learning benchmark (Python 3.11.2): all reported invariants passed.
+  - [x] Cross-platform CI: all six Windows/Linux/macOS Python 3.10/3.12 matrix combinations passed on both push and PR at `c067b36`.
+  - [x] Contributor reported no issues with the manual pilot and approved release.
+
+## v0.3.1 — Export performance and maintenance (planned)
+
+- Measure repeat-export costs on large Windows and Linux vaults, using synthetic and representative opt-in workloads.
+- Explore safe incremental export and scoped updates while preserving manifest validation, manual notes, and source integrity.
+- Expand performance regression coverage; do not promise fixed speedups across filesystems.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
 

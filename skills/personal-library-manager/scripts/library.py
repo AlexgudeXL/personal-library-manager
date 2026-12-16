@@ -352,7 +352,8 @@ def validate_labels(labels):
 
 # A workspace is explicit local state, separate from the immutable book source.
 WORKSPACE_FILES = {"profile": "profile.json", "inventory": "inventory.json",
-                   "labels": "classifications.json", "cache": "metadata-cache.json"}
+                   "labels": "classifications.json", "cache": "metadata-cache.json",
+                   "reading": "reading.json", "learning": "learning.json", "study": "study.json"}
 
 
 def workspace_paths(value):
@@ -498,8 +499,8 @@ def refresh_workspace(args):
 
 def safe_report(path, root, protected=()):
     out = outside(path, root)
-    if out in {Path(p).resolve() for p in protected}:
-        raise ValueError("Output must not overwrite a workspace or input data file")
+    if any(inside(out, p) or inside(p, out) for p in (Path(v).resolve() for v in protected)):
+        raise ValueError("Output must not overlap a workspace or input data path")
     return out
 
 

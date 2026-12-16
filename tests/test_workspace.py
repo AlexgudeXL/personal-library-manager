@@ -167,6 +167,17 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse((self.root / "bad").exists())
         self.assertEqual(load(self.label_path)["books"][self.sha_a]["status"], "reading")
 
+    def test_workspace_report_rejects_descendants_of_reserved_state_files(self):
+        self.initialize()
+        self.refresh()
+        reading = self.workspace / "reading.json"
+        study = self.workspace / "study.json"
+        self.cli("catalog", "--workspace", self.workspace, "--out", reading / "catalog.csv", ok=False)
+        self.cli("pending", "--workspace", self.workspace, "--out", study / "pending.json", ok=False)
+        self.cli("obsidian", "--workspace", self.workspace, "--out-dir", study / "notes", ok=False)
+        self.assertFalse(reading.exists())
+        self.assertFalse(study.exists())
+
     def test_invalid_taxonomy_refused(self):
         self.taxonomy.write_text(json.dumps({"categories": [["Math"], ["math"]]}), encoding="utf-8")
         self.cli("init-workspace", "--root", self.root, "--workspace", self.workspace, "--taxonomy", self.taxonomy, ok=False)

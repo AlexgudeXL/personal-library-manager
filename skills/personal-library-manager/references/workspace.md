@@ -8,7 +8,7 @@ Use an explicit, local directory outside the source library, separate from any o
 python scripts/library.py init-workspace --root "SOURCE" --workspace "WORK"
 ```
 
-The CLI creates `profile.json` and, if absent, `classifications.json`. It does not scan or copy books. The default taxonomy is [default-taxonomy.json](default-taxonomy.json). To initialize with a custom subject taxonomy, create a JSON file such as:
+The CLI creates `profile.json` and, if absent, `classifications.json`. It does not scan or copy books. On the v0.3.0 development branch, the separate [reading CLI](reading.md) creates `reading.json` only when a reading record is successfully saved; include it in workspace backups. The [learning assessment CLI](learning.md) similarly creates independent `learning.json` on its first successful nonempty merge. The [study planner](study.md) writes its own protected `study.json` for explicit reader profiles and saved paths. The [dashboard export](dashboard.md) is read-only for workspace state and keeps its own manifest in a dedicated export directory. The default taxonomy is [default-taxonomy.json](default-taxonomy.json). To initialize with a custom subject taxonomy, create a JSON file such as:
 
 ```json
 {
