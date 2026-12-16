@@ -18,13 +18,20 @@ python benchmarks/run_learning_benchmark.py --books 10000 --profile fast --repor
 - [x] Local Linux full regression: 86 tests passed.
 - [x] Legacy mixed-profile 10,000-book strict and fast benchmarks both passed; 25-book fast copy passed SHA-256 verification.
 - [ ] Latest GitHub Actions Windows/Linux/macOS with Python 3.10 and 3.12.
+  On code commit `6ea395d`, the push and PR Windows/Linux matrix jobs
+  completed successfully; both macOS jobs were cancelled in each run and
+  have not been validated. Recheck the latest runs before release.
 - [x] Learning benchmark (Linux, Python 3.12.16): 10,000 synthetic distinct
   books, 10,100 physical files, 10,000 assessments, 10,001 synthetic sessions,
   20,003 generated notes; all invariants passed.
 - [x] Synthetic migration using GitHub v0.2.2 release source verified by
   Git blob hashes: old workspace opens directly, legacy files remain intact
   after v0.3.0 writes, new state survives a subsequent v0.2.2 refresh.
-- [ ] Repeat learning workflow benchmark on contributor Windows machine.
+- [x] Contributor-reported learning benchmark (Windows, Python 3.11.2,
+  fast profile): 10,000 assessed synthetic books, 10,100 physical files,
+  10,001 sessions, 150,005 minutes, 24 planned steps, two expected unresolved
+  goals and 20,003 generated notes. All five safety/integrity flags were true.
+  See [timings and limitations](README.md).
 - [ ] Inspect the real Obsidian rendering and undertake a small real-library
   pilot using a copied workspace.
 

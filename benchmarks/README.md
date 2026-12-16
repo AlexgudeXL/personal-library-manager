@@ -242,5 +242,44 @@ checksums, manual note preservation and no inferred mastery. These are a
 single synthetic run, including process startup and I/O; not guaranteed real
 PDF performance or general-purpose AI quality.
 
-See [release validation checklist](RELEASE_CHECKLIST.md) for the safe
-manual Windows/Obsidian and real-library pilot before release.
+### One Windows validation run | 一次 Windows 实测（v0.3.0 development）
+
+Contributor-reported, Windows-10-10.0.26300-SP0, Python 3.11.2,
+fast profile, 10,000 unique synthetic books and 10,100 physical files.
+
+| Stage | Seconds |
+| --- | ---: |
+| Generate synthetic files | 245.561 |
+| Scan | 39.958 |
+| Merge learning assessments | 2.403 |
+| Reading summary | 2.033 |
+| Learning path preview (24 steps, 2 expected unresolved goals) | 2.117 |
+| Reading statistics | 2.078 |
+| Initial Obsidian export | 344.548 |
+| Verify export hashes | 214.149 |
+| Unchanged repeat export | 186.400 |
+| Export after progress update and manual-note edit | 208.368 |
+| Verify source hashes | 153.427 |
+
+The contributor report recorded 10,001 sessions, 150,005 minutes (including
+15 historical minutes), and 20,003 generated notes. The result was `passed`;
+`manual_note_preserved`, `export_verified`, `sources_verified`,
+`legacy_state_preserved` and `no_inferred_mastery` were all true.
+
+The sum of recorded stages was about 23 minutes 56 seconds (not an independent
+wall-clock measurement). Large-file-count stages dominated. In this run,
+Obsidian export was substantially slower than in the Linux run above.
+Different hardware, filesystem, Python version and caching/security software
+may affect results; this comparison does not isolate OS effects.
+These small synthetic fixtures do not measure real-PDF throughput or semantic
+assessment accuracy. Actual Obsidian rendering is a separate check.
+Future export performance work should preserve manual-note protections and
+integrity validation.
+
+Windows 实测同样通过了全部报告的安全性和完整性检查。大量笔记的导出及
+逐文件校验耗时较高，后续应在不削弱完整性或手写笔记保护的前提下优化。
+以上为单次合成数据测试，不代表实际书库性能、语义评估准确率或真实
+Obsidian 界面验收结果。
+
+See [release validation checklist](RELEASE_CHECKLIST.md) for the remaining
+manual Obsidian and real-library pilot before release.

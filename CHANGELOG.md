@@ -31,7 +31,8 @@ Notable changes are recorded here. This project follows semantic versioning; pre
 - All 86 local automated tests passed; legacy 10,000-book mixed strict/fast runs and 25-book verified copying passed.
 - Linux 10,000-book learning benchmark passed all invariants (20,003 generated Markdown notes, exact source and export hashes, manual-note protection, explicit knowledge confirmation).
 - Verified synthetic compatibility with the actual GitHub v0.2.2 release source by Git blob hash. New learning data survives an old-version refresh; no migration required.
-- Windows/Obsidian pilot and latest cross-platform CI remain release gates; see benchmarks/RELEASE_CHECKLIST.md.
+- Contributor Windows 10,000-book learning benchmark (Python 3.11.2) reported all invariants passed; 20,003 notes, manual-note protection, source/export verification, legacy-state preservation, and no inferred mastery. On this single run, the initial Obsidian export took 344.55 s and an unchanged repeat took 186.40 s. Large-file-count export speed remains an area for improvement, without weakening integrity checks.
+- Actual Obsidian rendering, a small real-library pilot and latest cross-platform CI remain release gates; see benchmarks/RELEASE_CHECKLIST.md.
 
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 

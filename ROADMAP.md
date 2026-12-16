@@ -54,7 +54,8 @@ Implemented in v0.2.0:
 - [x] Phase 4: date-filtered reading statistics, Obsidian dashboard and reciprocal book/topic/plan links, manifest-guarded safe refresh.
 - [ ] Phase 5: final validation and release.
   - [x] 86 local automated tests; Linux 10,000-book legacy strict/fast and learning benchmarks, 25-book verified copying, actual v0.2.2 synthetic compatibility check.
-  - [ ] Latest cross-platform CI and contributor Windows benchmark.
+  - [x] Contributor Windows 10,000-book learning benchmark (Python 3.11.2): all reported invariants passed.
+  - [ ] Latest cross-platform CI: Windows/Linux completed successfully at `6ea395d`; macOS jobs were cancelled, so their results remain unverified.
   - [ ] Small real-library/Obsidian pilot and final release approval.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
