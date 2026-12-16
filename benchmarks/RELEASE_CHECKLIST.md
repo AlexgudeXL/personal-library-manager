@@ -1,11 +1,11 @@
 # v0.3.0 release validation | 发布验收
 
-Do not merge or publish the release until remaining validation is reviewed.
-The latest stable installation is still v0.2.2.
+Release acceptance record for v0.3.0 and instructions for repeating checks.
+The contributor confirmed no issues with the manual checks and approved release on 2026-12-16.
 
 ## Automated checks | 自动化验收
 
-From the v0.3.0 development checkout:
+From the v0.3.0 checkout:
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -17,10 +17,10 @@ python benchmarks/run_learning_benchmark.py --books 10000 --profile fast --repor
 
 - [x] Local Linux full regression: 86 tests passed.
 - [x] Legacy mixed-profile 10,000-book strict and fast benchmarks both passed; 25-book fast copy passed SHA-256 verification.
-- [ ] Latest GitHub Actions Windows/Linux/macOS with Python 3.10 and 3.12.
-  On code commit `6ea395d`, the push and PR Windows/Linux matrix jobs
-  completed successfully; both macOS jobs were cancelled in each run and
-  have not been validated. Recheck the latest runs before release.
+- [x] GitHub Actions Windows/Linux/macOS with Python 3.10 and 3.12.
+  At `c067b36`, all six jobs passed in both the [push run](https://github.com/AlexgudeXL/personal-library-manager/actions/runs/49724988902)
+  and [pull request run](https://github.com/AlexgudeXL/personal-library-manager/actions/runs/49724995741).
+  Earlier macOS jobs had been cancelled; the later runs validated both versions.
 - [x] Learning benchmark (Linux, Python 3.12.16): 10,000 synthetic distinct
   books, 10,100 physical files, 10,000 assessments, 10,001 synthetic sessions,
   20,003 generated notes; all invariants passed.
@@ -32,15 +32,16 @@ python benchmarks/run_learning_benchmark.py --books 10000 --profile fast --repor
   10,001 sessions, 150,005 minutes, 24 planned steps, two expected unresolved
   goals and 20,003 generated notes. All five safety/integrity flags were true.
   See [timings and limitations](README.md).
-- [ ] Inspect the real Obsidian rendering and undertake a small real-library
-  pilot using a copied workspace.
+- [x] Contributor reported no issues after the requested manual Obsidian and small
+  real-library pilot. This is contributor-reported acceptance, not an
+  independently observed UI test.
 
 ## Windows and actual Obsidian rendering | Windows 与实际 Obsidian 界面检查
 
 Run in PowerShell from a parent directory; choose a new checkout name:
 
 ```powershell
-git clone --branch dev/v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git plm-v030-test
+git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git plm-v030-test
 cd plm-v030-test
 python -m unittest discover -s tests -v
 python benchmarks/run_learning_benchmark.py --books 10000 --profile fast --report learning-10000.json
@@ -94,6 +95,8 @@ Use 3–5 known books, not a full-library bulk migration during the pilot.
    books or names.
 
 ## Release gate | 正式发布条件
+
+- [x] Contributor release approval received (2026-12-16).
 
 Review all latest CI jobs, local regression and benchmark results, actual
 Obsidian rendering and the real-library pilot. Confirm no blocker and check

@@ -6,7 +6,7 @@
 
 **English | [简体中文](README.zh-CN.md)**
 
-An AI-assisted ebook management skill for Codex. Turn a folder of books into a structured, searchable catalog with subject categories, cross-disciplinary tags, and a reviewable organization plan — without changing the original collection.
+An AI-assisted personal library and learning assistant skill for Codex. Turn a folder of books into a structured catalog, track reading, review prerequisite knowledge, plan learning paths, and export a linked Obsidian dashboard — without changing the original collection.
 
 The agent handles semantic classification; a small local Python program handles deterministic metadata extraction, inventory, hashing, and copy operations. No separate AI API key or paid metadata service is required by the CLI.
 
@@ -19,7 +19,10 @@ The agent handles semantic classification; a small local Python program handles 
 | Semantic classification | Use the agent to infer a primary subject path and optional secondary tags, mark uncertain books for review, and adapt the taxonomy. |
 | Exact duplicates | Group byte-identical files by SHA-256, regardless of filename. |
 | Personal catalog | Export a CSV with bibliographic fields, categories, tags, and reading statuses. |
-| Obsidian | Generate separate Markdown reading-note files with YAML frontmatter. |
+| Reading progress | Record explicit page, chapter or percentage progress and dated reading sessions. |
+| Learning assessments | Review difficulty, confidence, topics and prerequisites based on observed evidence. |
+| Study plans | Preview and save prerequisite-aware learning paths using explicitly confirmed knowledge. |
+| Obsidian | Export reading statistics, linked book/topic/plan notes and a dashboard; preserve manual edits during repeat exports. |
 | Incremental scans | Strict SHA-256 by default; opt-in fast mode reuses hashes when local file-stat evidence matches. |
 | Safe organization | Preview a copy plan, hold uncertain labels for review, never overwrite conflicting files, and preserve the source collection. |
 
@@ -30,7 +33,7 @@ Requires Git and Python 3.10+; Python 3.12 is also tested. The following command
 ### Windows (PowerShell)
 
 ```powershell
-git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +42,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -47,11 +50,11 @@ python3 -m pip install pypdf
 
 `pypdf` is optional; if omitted, PDFs can still be indexed and hashed with filename-derived titles. Use `python` instead of `py -3` or `python3` if that is your Python command. Use a virtual environment if your system restricts global pip installs.
 
-### Upgrade from v0.1.0
+### Upgrade from an earlier release
 
 Back up your existing skill directory and library workspace (including `inventory.json` and `classifications.json`) before installing a new version. Clone into a new directory if a previous clone already exists, and move the old installed skill out of the Agent Skills directory before copying the new one. Do not merge two different skill versions in place.
 
-The existing one-off CLI remains supported. To adopt an older workspace, follow the [workspace migration guide](skills/personal-library-manager/references/workspace.md#migrate-a-v010-collection). Test on a duplicate workspace first. Migration and provider logic have automated regression tests; a full v0.2.0 real-library migration and live Python HTTP client pilot remain unverified.
+Existing v0.2.x workspaces can be opened without migration; the new reading, learning and study state is stored separately. The existing one-off CLI remains supported. To adopt an older workspace, follow the [workspace migration guide](skills/personal-library-manager/references/workspace.md#migrate-a-v010-collection). Test on a duplicate workspace first. Migration and provider logic have automated regression tests; a full v0.2.0 real-library migration and live Python HTTP client pilot remain unverified.
 
 ## Quick start
 
@@ -103,7 +106,7 @@ For subsequent scans, use `--previous` with an earlier inventory. PDF text sampl
 
 ## Persistent workspaces (v0.2.0)
 
-Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.2.2.
+Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.3.0.
 
 ```bash
 python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
@@ -115,9 +118,9 @@ python skills/personal-library-manager/scripts/library.py catalog --workspace "/
 
 Use the agent to create each update batch. A bounded pending queue avoids reclassifying unchanged books; low-confidence labels have a separate review queue. Persisted labels survive renames and temporary removal. See the [workspace guide](skills/personal-library-manager/references/workspace.md) for custom taxonomy, migration from v0.1.0, and review procedures.
 
-### Reading progress and sessions (v0.3.0 development)
+### Reading progress and sessions (v0.3.0)
 
-Available on the development branch only, not in the stable v0.2.2 installation above. Existing workspaces need no migration. Replace `HASH` with a full book SHA-256 from the inventory/catalog.
+Available in v0.3.0. Existing v0.2.x workspaces need no migration. Replace `HASH` with a full book SHA-256 from the inventory/catalog.
 
 ```bash
 python skills/personal-library-manager/scripts/reading.py progress --workspace WORK --sha256 HASH --page 45 --total 300
@@ -127,7 +130,7 @@ python skills/personal-library-manager/scripts/reading.py summary --workspace WO
 
 Explicit user records are saved locally in `reading.json`; renames and exact duplicates share a history, changed content does not inherit it. Reading status remains independently controlled by the user. Page, chapter and percentage progress and recorded time are supported; the study planner below supports saved paths and on-demand review dates, and the dashboard supports Obsidian export; background notifications are not provided. See the [reading guide](skills/personal-library-manager/references/reading.md) for privacy, retry behavior and limitations.
 
-### Book difficulty and prerequisites (v0.3.0 development)
+### Book difficulty and prerequisites (v0.3.0)
 
 Codex can prepare evidence-based learning assessments for each distinct book using a bounded queue, an L1–L5 difficulty rubric (or unknown), confidence, required/recommended prerequisites, core topics and expected background. The CLI validates and saves the agent's assessments in `learning.json` without altering original books or existing reading/classification data.
 
@@ -139,7 +142,7 @@ python skills/personal-library-manager/scripts/learning.py pending --workspace W
 
 The agent prepares the update file using observed, approved evidence. Unknown values are retained and low-confidence or incomplete assessments enter review; the CLI does not itself infer or verify semantic difficulty. See the [learning assessment guide](skills/personal-library-manager/references/learning.md). The study planner below can use these assessments.
 
-### Personalized learning paths (v0.3.0 development)
+### Personalized learning paths (v0.3.0)
 
 Use a reader profile of explicitly confirmed topics and current medium/high-confidence, complete book assessments to preview a prerequisite-ordered path toward concrete learning goals. Save reviewed paths/reading lists and inspect current reading readiness without automatically inferring mastery.
 
@@ -152,7 +155,7 @@ python skills/personal-library-manager/scripts/study.py show --workspace WORK --
 
 The planner uses normalized exact topic names, reports unresolved prerequisites and excludes uncertain or unavailable books. It is deterministic, not an optimal or semantic AI scheduling engine. Saved paths and profile are local in `study.json`; optional user-selected review dates support on-demand due queries, not notifications. See the [study guide](skills/personal-library-manager/references/study.md).
 
-### Reading dashboard and Obsidian export (v0.3.0 development)
+### Reading dashboard and Obsidian export (v0.3.0)
 
 Generate date-filtered recorded reading statistics and a local Markdown dashboard with linked book cards, assessed topics and saved plans. Export to a dedicated directory; repeated exports refresh only previously generated, byte-unchanged notes. User-edited, unmanaged and stale files are preserved and reported.
 
@@ -189,6 +192,8 @@ Copy plans support `--naming original|title|author-title` and approved copies ca
 - Exact duplicates are byte-identical files, not necessarily multiple editions or translations of the same work.
 - Organization copies into a separate destination after explicit approval; source files are not deleted, moved, or renamed. OCR and destructive organization are not supported.
 - Test new versions on a small collection before using them for important or large libraries.
+- Difficulty and prerequisites are reviewable assessments, not a measure of mastery. Reading time and knowledge confirmation must come from the user.
+- Large Obsidian exports can be slow, especially on some Windows configurations. Integrity checks and manual-note protection remain enabled; see the [benchmark results](benchmarks/README.md).
 
 ## Development and roadmap
 
@@ -197,7 +202,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. The reproducible [benchmark suite](benchmarks/README.md) in v0.2.1 supports 10–10,000 synthetic books and validates the workspace, catalog and organization plan without accessing your real library. Run `python benchmarks/run_benchmark.py --books 100` from the repository root. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. The development-only [learning benchmark](benchmarks/README.md#v030-learning-workflow-benchmark--学习功能基准测试) tests learning state and synthetic Obsidian exports; see the [release checklist](benchmarks/RELEASE_CHECKLIST.md) for manual validation. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
+CI tests Python 3.10 and 3.12 on Windows, Linux, and macOS. The reproducible [benchmark suite](benchmarks/README.md) in v0.2.1 supports 10–10,000 synthetic books and validates the workspace, catalog and organization plan without accessing your real library. Run `python benchmarks/run_benchmark.py --books 100` from the repository root. A reproducible synthetic workspace benchmark is available in v0.2.0 with `python benchmarks/benchmark_workspace.py --books 500`; it measures hashing and queue behavior, not model accuracy or real PDF performance. The v0.3.0 [learning benchmark](benchmarks/README.md#v030-learning-workflow-benchmark--学习功能基准测试) tests learning state and synthetic Obsidian exports; see the [release checklist](benchmarks/RELEASE_CHECKLIST.md) for manual validation. For current development priorities, see the [roadmap](ROADMAP.md); for release history, see the [changelog](CHANGELOG.md).
 
 Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/AlexgudeXL/personal-library-manager/issues). When reporting a problem, share the command, OS/Python version, and a redacted or synthetic example — not private books or catalog contents.
 

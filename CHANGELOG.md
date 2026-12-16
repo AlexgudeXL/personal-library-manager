@@ -2,37 +2,37 @@
 
 Notable changes are recorded here. This project follows semantic versioning; pre-1.0 interfaces may evolve, with migration guidance when persisted formats change.
 
-## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.2.2...main)
+## [0.3.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.3.0) — 2026-12-16
 
-### Added (v0.3.0 Phase 1 development)
+### Added — Reading progress
 - Local SHA-256-keyed reading state with explicit page, chapter or percentage progress and reading sessions (date, minutes, optional note and retry ID).
 - JSON viewing and basic recorded-time summaries; history is retained across renames, duplicate files and temporary absence.
 - Validation and atomic reading-state writes, with workspace report protection and no automatic status changes or book-file modifications.
 - Reading CLI reference, bilingual README updates, and synthetic regression tests.
 
-### Added (v0.3.0 Phase 2 development)
+### Added — Learning assessments
 - Independent local learning assessments: an L1–L5 rubric or unknown, confidence, required/recommended prerequisites, core topics, expected background and evidence rationale.
 - Bounded pending/review queues, validated full-record batch merges, history retention by SHA-256, and protection of learning state from report overwrites.
 - Explicit uncertainty and confidence limits based on submitted source types; no standalone AI inference, book-to-book dependency claims or semantic accuracy guarantee.
 
-### Added (v0.3.0 Phase 3 development)
+### Added — Study plans
 - A local study profile of explicitly confirmed knowledge and goal-based, prerequisite-ordered path previews using exact topic matches.
 - Select potential prerequisite providers without inventing mastery; report unresolved goals, cycles without reachable alternatives, low-confidence exclusions and recommended knowledge.
 - Save/review ordered reading lists with live reading readiness, assessment-change detection, explicit replacement and optional on-demand review dates in protected `study.json`. No background reminder or external calendar integration.
 
-### Added (v0.3.0 Phase 4 development)
+### Added — Statistics and Obsidian
 - Local statistics with inclusive activity date filters, current distinct-book and category/status/difficulty counts, historical logged minutes, and separate reading-step versus confirmed-goal progress.
 - A standalone Markdown/Obsidian dashboard, SHA-256-named book cards, reciprocal assessed-topic links and saved-plan pages.
 - Manifest-guarded repeat export: only unchanged managed notes update, edited/unmanaged/stale files are preserved; linked destinations and malformed manifests are refused. Private session notes and source paths are omitted.
 
-### Validation and fixes (v0.3.0 Phase 5 development)
+### Validation and fixes
 - Added a reproducible 10–10,000-book learning workflow benchmark with optional static synthetic Obsidian demo vault.
 - Protect report destinations that overlap workspace/input paths, including descendants of absent reserved state filenames.
 - All 86 local automated tests passed; legacy 10,000-book mixed strict/fast runs and 25-book verified copying passed.
 - Linux 10,000-book learning benchmark passed all invariants (20,003 generated Markdown notes, exact source and export hashes, manual-note protection, explicit knowledge confirmation).
 - Verified synthetic compatibility with the actual GitHub v0.2.2 release source by Git blob hash. New learning data survives an old-version refresh; no migration required.
 - Contributor Windows 10,000-book learning benchmark (Python 3.11.2) reported all invariants passed; 20,003 notes, manual-note protection, source/export verification, legacy-state preservation, and no inferred mastery. On this single run, the initial Obsidian export took 344.55 s and an unchanged repeat took 186.40 s. Large-file-count export speed remains an area for improvement, without weakening integrity checks.
-- Actual Obsidian rendering, a small real-library pilot and latest cross-platform CI remain release gates; see benchmarks/RELEASE_CHECKLIST.md.
+- All six OS/Python matrix combinations succeeded in both push and pull request CI at `c067b36`. Contributor reported no issues with the manual pilot and approved publication. See [release validation](benchmarks/RELEASE_CHECKLIST.md). Synthetic results do not establish real-book throughput or semantic assessment accuracy.
 
 ## [0.2.2](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.2.2) — 2026-12-15
 

@@ -6,7 +6,7 @@
 
 **[English](README.md) | 简体中文**
 
-面向 Codex 的 AI 电子书管理 Skill。将杂乱的个人电子书目录转换成结构清晰的书库索引、学科分类和可审查的整理方案，同时保留原始书籍。
+面向 Codex 的 AI 个人书库管理与学习助手 Skill。将个人电子书目录转换成结构清晰的书库索引，记录阅读进度，评估前置知识，规划学习路径，并导出相互链接的 Obsidian 看板，同时保留原始书籍。
 
 Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提取元数据、哈希校验、索引导出和安全复制。CLI 不需要额外的 AI API Key 或收费元数据服务。
 
@@ -19,8 +19,11 @@ Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提�
 | AI 语义分类 | 推断多级主学科分类和跨学科标签，标记低置信度书籍。 |
 | 重复检测 | 通过 SHA-256 识别字节完全一致的文件。 |
 | 书库索引 | 导出包含书目字段、分类、标签和阅读状态的 CSV。 |
-| Obsidian | 生成具有 YAML frontmatter 的 Markdown 阅读卡片。 |
-| 增量扫描 | 根据内容哈希复用未变化文件的元数据。 |
+| 阅读进度 | 记录用户明确提供的页码、章节、百分比和阅读时长。 |
+| 学习评估 | 基于已有证据审查难度、置信度、主题和前置知识。 |
+| 学习路径 | 根据用户明确确认的知识预览及保存有先后依赖关系的学习计划。 |
+| Obsidian | 导出阅读统计、书籍、主题和计划的互链笔记及看板；重复导出保护手动编辑。 |
+| 增量扫描 | 默认严格 SHA-256；可显式启用基于文件状态证据的快速扫描。 |
 | 安全整理 | 先预览复制方案，确认后复制到独立目录；不覆盖冲突文件、不删除原书。 |
 
 ## 在 Codex 中安装
@@ -30,7 +33,7 @@ Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提�
 ### Windows（PowerShell）
 
 ```powershell
-git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -39,7 +42,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.2.2 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -47,11 +50,11 @@ python3 -m pip install pypdf
 
 `pypdf` 为可选依赖，不安装也可以根据文件名和哈希索引 PDF。如果系统使用 `python` 命令，可替换 `py -3` 或 `python3`；若系统限制全局 pip 安装，请使用虚拟环境。
 
-### 从 v0.1.0 升级
+### 从旧版本升级
 
 安装前先备份原有 Skill 目录及书库工作区（包括 `inventory.json`、`classifications.json`）。如果已有克隆目录，请克隆至新目录；将旧版 Skill 移出 Agent Skills 目录后再复制新版，不要直接混合两个版本的文件。
 
-原有一次性 CLI 仍受支持。若要采用新版工作区，请参阅[工作区迁移指南](skills/personal-library-manager/references/workspace.md#migrate-a-v010-collection)，并先在工作区副本上测试。迁移和元数据查询逻辑已有自动化回归测试，但 v0.2.0 的完整真实书库迁移及 Python 客户端实际联网仍需实测。
+已有 v0.2.x 工作区无需迁移；新增阅读、学习评估及学习计划状态独立保存。原有一次性 CLI 仍受支持。若要采用新版工作区，请参阅[工作区迁移指南](skills/personal-library-manager/references/workspace.md#migrate-a-v010-collection)，并先在工作区副本上测试。迁移和元数据查询逻辑已有自动化回归测试，但 v0.2.0 的完整真实书库迁移及 Python 客户端实际联网仍需实测。
 
 ## 快速开始
 
@@ -103,7 +106,7 @@ python skills/personal-library-manager/scripts/library.py apply --plan "D:\Libra
 
 ## 持久化工作区（v0.2.0）
 
-持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.2.2。
+持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.3.0。
 
 ```powershell
 python skills/personal-library-manager/scripts/library.py init-workspace --root "D:\Books" --workspace "D:\LibraryWork"
@@ -127,9 +130,9 @@ python skills/personal-library-manager/scripts/library.py filename-preview --wor
 
 同一 ISBN、共享作品 ID、规范化书名与完整作者信息可用于提示可能的版本或译本关系，但不能作为自动删除文件的依据。复制计划支持 `--naming original|title|author-title`，实际复制可通过 `--log` 生成新的 JSONL 操作记录，原书不被重命名或删除。完整说明见[元数据增强及文件命名指南](skills/personal-library-manager/references/enrichment.md)。
 
-## 阅读进度与阅读记录（v0.3.0 开发中）
+## 阅读进度与阅读记录（v0.3.0）
 
-目前仅在开发分支提供，尚未包含在上方的 v0.2.2 稳定版安装中。已有工作区无需迁移，将 `HASH` 替换为索引或 CSV 中的完整书籍 SHA-256。
+v0.3.0 已包含此功能。已有 v0.2.x 工作区无需迁移，将 `HASH` 替换为索引或 CSV 中的完整书籍 SHA-256。
 
 ```powershell
 python skills/personal-library-manager/scripts/reading.py progress --workspace WORK --sha256 HASH --page 45 --total 300
@@ -139,7 +142,7 @@ python skills/personal-library-manager/scripts/reading.py summary --workspace WO
 
 支持用户显式登记页码、章节、百分比、阅读时长、日期和备注，保存在本地 `reading.json`。改名与字节相同的重复文件共享记录，内容变更不自动继承记录；阅读状态仍由用户独立决定。无需联网，不改写原书。下方学习路径模块和仪表盘支持保存计划、按需复习日期查询及 Obsidian 导出；尚无后台通知。详见[阅读记录指南](skills/personal-library-manager/references/reading.md)。
 
-## 书籍难度与前置知识（v0.3.0 开发中）
+## 书籍难度与前置知识（v0.3.0）
 
 Codex 基于经允许的书籍证据评估 L1（入门科普）至 L5（研究级）的难度、置信度、必需/建议前置知识、核心知识点和推荐学习背景；信息不足时允许未知值。评估结果按书籍 SHA-256 保存至独立的 `learning.json`，不改动阅读记录、分类数据或原书。
 
@@ -151,7 +154,7 @@ python skills/personal-library-manager/scripts/learning.py pending --workspace W
 
 由 Codex 准备评估更新文件，本地 CLI 负责验证和增量保存，不能独立判断或验证语义难度。低置信度或缺失信息进入审核队列；仅有文件名证据时不得标为中、高置信度。详见[学习评估指南](skills/personal-library-manager/references/learning.md)。下方学习路径模块可利用这些评估。
 
-## 个性化学习路径（v0.3.0 开发中）
+## 个性化学习路径（v0.3.0）
 
 根据用户确认的已掌握知识、书库中可信且完整的学习评估以及具体目标知识点，生成前置知识优先的阅读路径，可预览、保存和查看计划。
 
@@ -164,7 +167,7 @@ python skills/personal-library-manager/scripts/study.py show --workspace WORK --
 
 通过规范化后精确匹配知识点名称，列出未解决的知识缺口及当前可开始阅读的书籍，不自动推断阅读完成等于掌握知识。用户确认知识后可重新查看学习路径；计划及背景本地保存于 `study.json`。可登记复习日期并按需查询到期计划，尚无后台提醒通知。详见[学习路径指南](skills/personal-library-manager/references/study.md)。
 
-## 阅读统计与 Obsidian 整合（v0.3.0 开发中）
+## 阅读统计与 Obsidian 整合（v0.3.0）
 
 支持日期范围阅读统计、书籍卡片、学科与难度分布、学习计划完成情况以及知识点与计划双向链接，生成独立的 Markdown 仪表盘。重复导出仅更新之前由程序生成且未被修改的文件；手写笔记、冲突文件和过期文件均保留。
 
@@ -190,6 +193,8 @@ python skills/personal-library-manager/scripts/dashboard.py obsidian --workspace
 - 文件整理仅在明确批准后复制到独立目录，不覆盖冲突目标，不删除、移动或重命名原始书籍。
 - 当前版本尚不支持 OCR。对于重要或大规模书库，先使用小样本测试。
 
+学习难度和前置知识是可审查的评估，并不等同于知识掌握程度；阅读时间和知识确认须由用户提供。大量 Obsidian 笔记的导出在部分 Windows 环境中耗时较高，仍保留完整性校验和手写笔记保护。详见[基准测试](benchmarks/README.md)。
+
 ## 开发与反馈
 
 ```bash
@@ -197,7 +202,7 @@ python -m pip install pypdf
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。v0.3.0 开发分支新增[学习功能基准测试](benchmarks/README.md#v030-learning-workflow-benchmark--学习功能基准测试)，覆盖学习路径和 Obsidian 导出。详见[发布验收清单](benchmarks/RELEASE_CHECKLIST.md)。 v0.2.1 新增[可复现基准测试套件](benchmarks/README.md)，支持 10–10,000 本模拟书籍，验证工作区、目录导出及整理计划，无需真实书库。从仓库根目录运行 `python benchmarks/run_benchmark.py --books 100`。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
+GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。v0.3.0 新增[学习功能基准测试](benchmarks/README.md#v030-learning-workflow-benchmark--学习功能基准测试)，覆盖学习路径和 Obsidian 导出。详见[发布验收清单](benchmarks/RELEASE_CHECKLIST.md)。 v0.2.1 新增[可复现基准测试套件](benchmarks/README.md)，支持 10–10,000 本模拟书籍，验证工作区、目录导出及整理计划，无需真实书库。从仓库根目录运行 `python benchmarks/run_benchmark.py --books 100`。v0.2.0 也提供合成工作区测试 `python benchmarks/benchmark_workspace.py --books 500`，用于复现哈希扫描与增量队列行为，不代表真实 PDF 性能或模型分类准确率。
 
 - [开发路线图](ROADMAP.md)
 - [版本更新记录](CHANGELOG.md)

@@ -281,5 +281,5 @@ Windows 实测同样通过了全部报告的安全性和完整性检查。大量
 以上为单次合成数据测试，不代表实际书库性能、语义评估准确率或真实
 Obsidian 界面验收结果。
 
-See [release validation checklist](RELEASE_CHECKLIST.md) for the remaining
-manual Obsidian and real-library pilot before release.
+See the [release validation checklist](RELEASE_CHECKLIST.md) for recorded
+validation and instructions to repeat the manual Obsidian and real-library pilot.
