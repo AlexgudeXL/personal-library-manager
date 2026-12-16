@@ -58,11 +58,20 @@ Implemented in v0.2.0:
   - [x] Cross-platform CI: all six Windows/Linux/macOS Python 3.10/3.12 matrix combinations passed on both push and PR at `c067b36`.
   - [x] Contributor reported no issues with the manual pilot and approved release.
 
-## v0.3.1 — Export performance and maintenance (planned)
+## v0.3.1 — Export performance and maintenance (in development)
 
-- Measure repeat-export costs on large Windows and Linux vaults, using synthetic and representative opt-in workloads.
-- Explore safe incremental export and scoped updates while preserving manifest validation, manual notes, and source integrity.
-- Expand performance regression coverage; do not promise fixed speedups across filesystems.
+- [x] Phase 1: isolated reproducible publisher baseline.
+  - [x] Synthetic-only benchmark and optional Python call-count profiling; independent byte/manifest verification for initial, unchanged, and small-update exports.
+  - [x] Linux baseline for 100, 2,003 and 20,003 notes; contributor Windows baseline for 2,003 profiled and 20,003 unprofiled notes. All invariants passed; all six PR CI matrix jobs passed.
+- [ ] Phase 2: reduce redundant safe path checks and filesystem operations without weakening destination, link/reparse-point, overwrite, or conflict protection.
+  - [x] Cache validated shared parents only within each preflight; keep individual leaf checks, full managed-content hashing and exclusive/atomic writes. Batch directory creation and recheck write destinations.
+  - [x] Add call-count regression, same-size/same-mtime manual edit, unsafe parent, dangling leaf and Windows junction tests; Linux paired synthetic benchmarks passed.
+  - [ ] Windows repeat benchmarks and Phase 2 CI validation.
+- [ ] Phase 3: evaluate rendering, incremental export and scoped updates with equivalent integrity guarantees.
+- [ ] Phase 4: expand performance and adversarial filesystem regression coverage.
+- [ ] Phase 5: comparative Windows/Linux measurements, cross-platform CI and release approval.
+
+Do not promise fixed speedups across machines or replace strict content verification with a timestamp-only estimate.
 
 ## v0.4.0 — Knowledge Library & Integrations (exploratory)
 
