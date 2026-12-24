@@ -66,10 +66,10 @@ Implemented in v0.2.0:
 - [ ] Phase 2: reduce redundant safe path checks and filesystem operations without weakening destination, link/reparse-point, overwrite, or conflict protection.
   - [x] Cache validated shared parents only within each preflight; keep individual leaf checks, full managed-content hashing and exclusive/atomic writes. Batch directory creation and recheck write destinations.
   - [x] Add call-count regression, same-size/same-mtime manual edit, unsafe parent, dangling leaf and Windows junction tests; Linux paired synthetic benchmarks passed.
-  - [ ] Windows repeat benchmarks and Phase 2 CI validation.
-- [ ] Phase 3: evaluate rendering, incremental export and scoped updates with equivalent integrity guarantees.
-- [ ] Phase 4: expand performance and adversarial filesystem regression coverage.
-- [ ] Phase 5: comparative Windows/Linux measurements, cross-platform CI and release approval.
+  - [x] Windows repeat synthetic benchmarks passed at 2,003 and 20,003 notes; Windows CI junction and same-mtime tests passed. See benchmarks/README.md for limitations.
+- [ ] Follow-up exploration: evaluate rendering, incremental export and scoped updates with equivalent integrity guarantees; deferred from v0.3.1.
+- [ ] Follow-up exploration: expand performance and adversarial filesystem regression coverage; deferred from v0.3.1.
+- [ ] Release gate: comparative Windows/Linux measurements recorded; verify latest cross-platform CI and obtain release approval.
 
 Do not promise fixed speedups across machines or replace strict content verification with a timestamp-only estimate.
 

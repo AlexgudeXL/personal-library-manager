@@ -105,3 +105,20 @@ notes. Only after approval merge the draft PR, create the v0.3.0 tag and
 publish. Record any remaining limitations transparently. Do not claim a
 synthetic data test proves semantic difficulty accuracy, true user mastery,
 real-book throughput, or actual Obsidian UI rendering.
+
+## v0.3.1 release candidate | 发布候选验收
+
+- [x] Synthetic Windows export benchmark, Python 3.11.2, commit
+  `06cd58c`: 20,003 notes, 53.596 / 44.067 / 42.741 seconds for initial,
+  unchanged and small update. Full verification and manual/unmanaged note
+  preservation passed. Historical baseline comparison is uncontrolled.
+- [x] Linux paired comparison and Windows CI safety tests recorded in
+  [benchmark results](README.md). Windows Python 3.10 and 3.12 push jobs
+  ran 94 tests each, including junction and same-size/same-mtime protection.
+- [ ] Confirm all latest push and PR CI jobs for the final commit.
+- [ ] Review bilingual installation references, changelog and release notes.
+- [ ] Obtain explicit contributor approval before merging, tagging or publishing.
+
+No new real-library pilot is required by this performance-only change unless
+a new issue is found. Phase 3 scoped/incremental export and further Phase 4
+coverage remain future work. Preserve full hashing and single-writer safety.

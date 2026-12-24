@@ -395,7 +395,26 @@ all existing managed note contents are hashed on every export. Concurrent
 external modification during a publication remains unsupported. The
 benchmark's independent verification is intentionally unchanged.
 
-Repeat the two Windows commands above on the same machine to measure
-Phase 2. Results and new CI are pending; Linux speedups do not establish
-Windows speedups. 优化仅缓存单次预检中的共享父目录检查，每次仍逐文件
-校验真实内容。Windows 优化后数据和新版 CI 待验证。
+### Windows Phase 2 comparison | Windows 优化后实测
+
+Contributor report, 2026-12-24, Python 3.11.2, optimized commit
+`06cd58c`. The historical Phase 1 baseline and Phase 2 run are single
+measurements; hardware, filesystem and load may differ. These are synthetic
+publisher timings, excluding independent verification.
+
+| 20,003 notes, unprofiled | Before (s) | After (s) | Reduction |
+|---|---:|---:|---:|
+| Initial publication | 270.861 | 53.596 | 80.21% |
+| Unchanged | 308.213 | 44.067 | 85.70% |
+| Small update | 303.643 | 42.741 | 85.92% |
+
+Independent verification after optimization took 270.328, 25.521 and
+25.888 seconds respectively. The 2,003-note profiled unchanged run used
+4 Path.resolve calls versus 2,004 in Phase 1; Path.read_bytes remained
+2,003. All benchmark stage, byte, manifest, manual/unmanaged-note and
+workspace checks passed. Profiling adds overhead and Python calls are not
+OS syscall counts. No full raw report is included in the repository.
+
+以上为单次历史对照，不能排除机器、文件系统和负载差异。独立校验耗时单独
+统计。全部合成数据完整性检查通过；每篇已有受管笔记仍读取并校验内容。
+实际书库、并发写入和 Obsidian 界面表现不在本次验证范围内。
