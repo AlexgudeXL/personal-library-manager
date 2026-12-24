@@ -28,12 +28,12 @@ The agent handles semantic classification; a small local Python program handles 
 
 ## Install in Codex
 
-Requires Git and Python 3.10+; Python 3.12 is also tested. The following commands install the released version of the skill into your user-level Agent Skills directory. Use a fresh clone directory and check any existing local skill before replacing it.
+Requires Git and Python 3.10+; Python 3.12 is also tested. The v0.3.1 tag in these commands becomes available after publication; use v0.3.0 until then. The following commands install the released version of the skill into your user-level Agent Skills directory. Use a fresh clone directory and check any existing local skill before replacing it.
 
 ### Windows (PowerShell)
 
 ```powershell
-git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -42,7 +42,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -106,7 +106,7 @@ For subsequent scans, use `--previous` with an earlier inventory. PDF text sampl
 
 ## Persistent workspaces (v0.2.0)
 
-Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.3.0.
+Persistent workspaces keep an agreed taxonomy, reading statuses and classification history across scans. The installation commands above pin v0.3.1 after publication.
 
 ```bash
 python skills/personal-library-manager/scripts/library.py init-workspace --root "/path/to/books" --workspace "/path/to/work"
@@ -209,3 +209,5 @@ Bug reports and feature ideas are welcome in [GitHub Issues](https://github.com/
 ## License
 
 [MIT](LICENSE).
+
+For v0.3.1 synthetic export measurements and safety limitations, see the [benchmark results](benchmarks/README.md) and [release checklist](benchmarks/RELEASE_CHECKLIST.md).

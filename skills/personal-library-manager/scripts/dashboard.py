@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 
-from library import (SHA, STATUSES, category_allowed, group_files, inside, is_link,
+from library import (SHA, STATUSES, category_allowed, group_files, inside,
                      load_workspace, read_json, safe_report, separate, write_json)
 from learning import LEVELS, normalized, review_reasons, validate_state as validate_learning
 from reading import abstract_book, load_reading
@@ -290,12 +290,12 @@ def reject_links(path, parents=True):
     # Path.is_junction is unavailable on Python 3.10; conservatively reject
     # Windows reparse points as well as symlinks, including parent directories.
     for p in (path, *path.parents) if parents else (path,):
-        if is_link(p):
-            raise ValueError(f"Symbolic link or junction not allowed: {p}")
         try:
             info = p.lstat()
         except FileNotFoundError:
             continue
+        if stat.S_ISLNK(info.st_mode):
+            raise ValueError(f"Symbolic link or junction not allowed: {p}")
         if getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
             raise ValueError(f"Reparse point not allowed: {p}")
 
@@ -321,15 +321,23 @@ def export_root(value, root, workspace, protected):
     return protect_state_path(out, protected)
 
 
-def checked_path(out, name):
+def checked_path(out, name, checked_parents=None):
     if name != MANIFEST and not MANAGED.fullmatch(name):
         raise ValueError("Invalid managed export filename")
     path = out / name
-    reject_links(path)
-    if not inside(path.resolve(), out):
-        raise ValueError("Export path escapes destination")
-    if path.parent.exists() and not path.parent.is_dir():
-        raise ValueError(f"Export parent is not a directory: {path.parent}")
+    parent = path.parent
+    # Managed names have only fixed directory components and safe leaf names.
+    # Check the canonical parent chain once per directory per publication,
+    # but still lstat every individual leaf (including dangling links).
+    if checked_parents is None or parent not in checked_parents:
+        reject_links(parent)
+        if not inside(parent.resolve(), out):
+            raise ValueError("Export path escapes destination")
+        if parent.exists() and not parent.is_dir():
+            raise ValueError(f"Export parent is not a directory: {parent}")
+        if checked_parents is not None:
+            checked_parents.add(parent)
+    reject_links(path, parents=False)
     return path
 
 
@@ -362,9 +370,13 @@ def replace_bytes(path, data):
 
 def publish_notes(out, files, workspace):
     workspace_key = checksum(os.path.normcase(str(workspace)).encode("utf-8"))
-    manifest = checked_path(out, MANIFEST)
+    # The cache lives only for this preflight; never reuse filesystem evidence
+    # across exports. As before, publication requires a single writer.
+    checked_parents = set()
+    manifest = checked_path(out, MANIFEST, checked_parents)
     old = read_manifest(manifest, workspace_key)
-    paths = {name: checked_path(out, name) for name in files}
+    paths = {name: checked_path(out, name, checked_parents) for name in files}
+    prepared_parents = set()
     known = dict(old)
     conflicts = []
     created = updated = unchanged = 0
@@ -383,15 +395,23 @@ def publish_notes(out, files, workspace):
             if previous_hash == new_hash:
                 unchanged += 1
                 continue
+            # Recheck the destination for actual replacements, not for
+            # unchanged notes. Every existing managed file was still hashed.
+            checked_path(out, name)
             replace_bytes(path, payload)
             updated += 1
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.parent not in prepared_parents:
+                checked_path(out, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                checked_path(out, name)
+                prepared_parents.add(path.parent)
             with path.open("xb") as f:
                 f.write(payload)
             created += 1
         known[name] = new_hash
     if known != old or not manifest.exists():
+        checked_path(out, MANIFEST)
         write_json(manifest, {"schema": 1, "workspace_key": workspace_key, "files": known})
     return {"schema": 1, "created": created, "updated": updated, "unchanged": unchanged,
             "conflicts": sorted(conflicts), "stale": sorted(set(old) - set(files))}

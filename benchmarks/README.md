@@ -283,3 +283,138 @@ Obsidian 界面验收结果。
 
 See the [release validation checklist](RELEASE_CHECKLIST.md) for recorded
 validation and instructions to repeat the manual Obsidian and real-library pilot.
+
+
+## v0.3.1 isolated export baseline | 独立导出性能基准
+
+```powershell
+python benchmarks/run_export_benchmark.py --notes 100
+python benchmarks/run_export_benchmark.py --notes 2003 --profile
+python benchmarks/run_export_benchmark.py --notes 20003
+```
+
+This is separate from `run_learning_benchmark.py`. It calls the **actual
+`dashboard.publish_notes`** on 10–50,000 fictional Markdown payloads (1,024
+bytes each at initial creation; the default is 2,003 notes). It creates a
+new temporary export and workspace sentinel for each run, without scanning
+any books, loading real workspace state, rendering book cards, or launching
+Obsidian. No user-provided input/output path is accepted. All fixture files
+are automatically cleaned up, and the JSON result is printed to stdout.
+
+The three scenarios check initial creation, idempotent repeat, and a small
+update that changes exactly two generated files, protects one manually edited
+managed note, and leaves an unrelated note intact. The benchmark independently
+compares every expected byte string, the manifest hashes, the exported file
+set, and the workspace sentinel at each stage. Verification is measured in
+`verify_seconds` separately from the timed publisher call (`seconds`).
+
+Use `--profile` to collect Python call counts and cumulative per-function
+times for path checks, stat/lstat, path resolution, reads, checksums,
+replacements and manifest writes. These are **not OS-level syscall counts**;
+calls such as lstat may be nested inside stat, and cumulative times overlap.
+Profiling adds substantial overhead. Compare only unprofiled runs with other
+unprofiled runs; prefer several repetitions under the same machine,
+filesystem, Python version and workload conditions. For Windows, start
+with the smaller profiled fixture before the 20,003-note unprofiled baseline.
+No absolute paths, private books or user state are included in successful
+reports. There is no hard timing threshold.
+
+### Linux baseline (v0.3.0 publisher, Python 3.12.16)
+
+| Synthetic notes | Initial (s) | Unchanged (s) | Small update (s) |
+| ---: | ---: | ---: | ---: |
+| 100 | 0.014 | 0.008 | 0.009 |
+| 2,003 | 0.409 | 0.258 | 0.237 |
+| 20,003 | 2.757 | 2.086 | 2.591 |
+
+All stages passed. For 20,003 notes, the unprofiled independent verification
+times were 1.209 s, 1.065 s and 1.362 s respectively.
+
+One separate **profiled** 20,003-note unchanged repeat recorded 6.309 s
+cumulative in `publish_notes`, including 5.685 s in `checked_path`
+(about 90%; nested functions are not additive), 20,004 path resolutions,
+340,065 Python `Path.stat` calls (including nested calls), 240,044
+`Path.lstat` calls and 20,003 `Path.read_bytes` calls. No generated file or
+manifest was rewritten in that stage. The small-update scenario updated
+exactly two files, reported one manual conflict and preserved the other
+20,000 managed files. This suggests reducing redundant shared-path checks
+as the first optimization candidate, **not** weakening note hash
+verification. The next phase should validate the candidate with filesystem
+safety and compatibility tests. This single synthetic Linux measurement is
+not a Windows measurement or a real-book performance promise.
+
+独立基准将笔记发布与生成、扫描、界面渲染分开，并逐文件核对实际字节、
+清单哈希及手写笔记保护。常规计时不含独立校验耗时；`--profile` 记录的是
+Python 函数调用和包含嵌套调用的累计耗时，不能当作操作系统调用次数或将
+各累计耗时相加。后续在同一机器、环境和数据规模下比较优化前后结果；
+不要把单次合成测试当作真实书库或跨平台性能承诺。
+
+### Windows Phase 1 baseline | Windows 优化前基准
+
+Contributor report: Windows-10-10.0.26300-SP0, Python 3.11.2.
+
+| Notes | Profiling | Initial publication (s) | Unchanged (s) | Small update (s) |
+| ---: | --- | ---: | ---: | ---: |
+| 2,003 | enabled | 22.399 | 19.425 | 19.566 |
+| 20,003 | disabled | 270.861 | 308.213 | 303.643 |
+
+Independent verification for 20,003 notes took 253.309, 29.942 and 29.133 s,
+respectively. All three stages at both sizes verified output, manifest,
+manual/unmanaged notes and workspace preservation. In the profiled 2,003-note
+unchanged repeat, `checked_path` took 16.959 s of 19.424 s in
+`publish_notes` (~87.3%); `path_stat` and `path_lstat` were called 50,097
+and 40,076 times, respectively, and `path_resolve` 2,004 times.
+The checksum function took about 0.021 s (nested profiler measurements).
+Do not directly compare profiled and unprofiled times.
+
+### Phase 2 paired Linux comparison | Linux 优化前后对照
+
+Same local environment (Linux x86_64, Python 3.12.16), same benchmark and
+fixture, original publisher at Phase 1 commit f89c937 vs the Phase 2
+implementation. One run per version/size, not a performance guarantee.
+
+| 20,003 notes, unprofiled | Before (s) | After (s) |
+| --- | ---: | ---: |
+| Initial publication | 3.051 | 0.890 |
+| Unchanged | 1.917 | 0.701 |
+| Small update | 1.928 | 0.705 |
+
+| 2,003 notes, profiled unchanged repeat | Before | After |
+| --- | ---: | ---: |
+| Publication seconds | 0.670001 | 0.134123 |
+| Path.stat calls | 34,065 | 6,044 |
+| Path.lstat calls | 24,044 | 2,023 |
+| Path.resolve calls | 2,004 | 4 |
+| Path.read_bytes calls | 2,003 | 2,003 |
+
+Initial 2,003-note profiled Path.mkdir calls fell from 2,004 to 5.
+Both sizes passed all verification and preservation checks, including two
+updated files and one preserved manual conflict. Shared directory checks
+are cached only during preflight; individual leaves are still checked and
+all existing managed note contents are hashed on every export. Concurrent
+external modification during a publication remains unsupported. The
+benchmark's independent verification is intentionally unchanged.
+
+### Windows Phase 2 comparison | Windows 优化后实测
+
+Contributor report, 2026-12-24, Python 3.11.2, optimized commit
+`06cd58c`. The historical Phase 1 baseline and Phase 2 run are single
+measurements; hardware, filesystem and load may differ. These are synthetic
+publisher timings, excluding independent verification.
+
+| 20,003 notes, unprofiled | Before (s) | After (s) | Reduction |
+|---|---:|---:|---:|
+| Initial publication | 270.861 | 53.596 | 80.21% |
+| Unchanged | 308.213 | 44.067 | 85.70% |
+| Small update | 303.643 | 42.741 | 85.92% |
+
+Independent verification after optimization took 270.328, 25.521 and
+25.888 seconds respectively. The 2,003-note profiled unchanged run used
+4 Path.resolve calls versus 2,004 in Phase 1; Path.read_bytes remained
+2,003. All benchmark stage, byte, manifest, manual/unmanaged-note and
+workspace checks passed. Profiling adds overhead and Python calls are not
+OS syscall counts. No full raw report is included in the repository.
+
+以上为单次历史对照，不能排除机器、文件系统和负载差异。独立校验耗时单独
+统计。全部合成数据完整性检查通过；每篇已有受管笔记仍读取并校验内容。
+实际书库、并发写入和 Obsidian 界面表现不在本次验证范围内。

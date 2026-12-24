@@ -103,6 +103,10 @@ On subsequent exports:
   source/workspace state paths: reject before generating files. Existing
   OS parent aliases are resolved before checking the canonical boundaries;
   the selected export root itself and managed children cannot be links.
+  Repeated checks of shared parent directories are cached only within the
+  current publication preflight; every managed leaf is checked individually.
+  Existing managed note contents are always hashed, including when file size
+  and modification time match an earlier export.
 
 The JSON result gives counts for created/updated/unchanged files and lists
 conflict and stale paths. A successful CLI execution can still report

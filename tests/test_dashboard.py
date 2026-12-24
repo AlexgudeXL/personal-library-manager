@@ -246,6 +246,56 @@ class DashboardTests(unittest.TestCase):
         self.assertFalse((self.root / "export").exists())
         self.dashboard("obsidian", "--out-dir", alias, ok=False)
 
+    def test_same_size_same_mtime_manual_edit_is_preserved(self):
+        self.export()
+        path = self.book_path("algebra")
+        before = path.read_bytes()
+        info = path.stat()
+        changed = bytes([before[0] ^ 1]) + before[1:]
+        path.write_bytes(changed)
+        os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns))
+        result = self.export()
+        self.assertIn("Books/" + path.name, result["conflicts"])
+        self.assertEqual(path.read_bytes(), changed)
+
+    def test_non_directory_managed_parent_refused_before_any_write(self):
+        self.out.mkdir()
+        (self.out / "Books").write_bytes(b"keep this file")
+        self.export(ok=False)
+        self.assertEqual((self.out / "Books").read_bytes(), b"keep this file")
+        self.assertEqual(list(self.out.iterdir()), [self.out / "Books"])
+
+    def test_linked_leaf_refused_before_any_write(self):
+        self.book_path("operators").parent.mkdir(parents=True)
+        target = self.base / "absent"
+        try:
+            self.book_path("operators").symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks unavailable")
+        self.export(ok=False)
+        self.assertFalse(target.exists())
+        self.assertFalse((self.out / "Dashboard.md").exists())
+        self.assertFalse((self.out / ".plm-export.json").exists())
+        self.assertFalse(self.book_path("algebra").exists())
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction test")
+    def test_junction_managed_parent_refused_before_any_write(self):
+        self.out.mkdir()
+        target = self.base / "outside"
+        target.mkdir()
+        junction = self.out / "Books"
+        result = subprocess.run(["cmd.exe", "/c", "mklink", "/J", str(junction), str(target)],
+                                capture_output=True)
+        if result.returncode != 0:
+            self.skipTest("Junction creation unavailable")
+        try:
+            self.export(ok=False)
+            self.assertEqual(list(target.iterdir()), [])
+            self.assertFalse((self.out / ".plm-export.json").exists())
+            self.assertFalse((self.out / "Dashboard.md").exists())
+        finally:
+            junction.rmdir()
+
     def test_symlinked_generated_subdirectory_refused(self):
         self.out.mkdir()
         target = self.base / "outside"

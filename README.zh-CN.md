@@ -28,12 +28,12 @@ Codex 负责理解书籍语义及分类；本地 Python CLI 负责扫描、提�
 
 ## 在 Codex 中安装
 
-需要 Git 和 Python 3.10 及以上版本。以下命令安装已发布的版本；如果本地已安装同名 Skill，请先检查，不要直接覆盖自定义修改。
+需要 Git 和 Python 3.10 及以上版本。下方 v0.3.1 命令将在发布标签后可用，发布前请使用 v0.3.0。以下命令安装已发布的版本；如果本地已安装同名 Skill，请先检查，不要直接覆盖自定义修改。
 
 ### Windows（PowerShell）
 
 ```powershell
-git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse ".\personal-library-manager\skills\personal-library-manager" "$HOME\.agents\skills\"
 py -3 -m pip install pypdf
@@ -42,7 +42,7 @@ py -3 -m pip install pypdf
 ### macOS / Linux
 
 ```bash
-git clone --branch v0.3.0 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
+git clone --branch v0.3.1 --single-branch https://github.com/AlexgudeXL/personal-library-manager.git
 mkdir -p ~/.agents/skills
 cp -R personal-library-manager/skills/personal-library-manager ~/.agents/skills/
 python3 -m pip install pypdf
@@ -106,7 +106,7 @@ python skills/personal-library-manager/scripts/library.py apply --plan "D:\Libra
 
 ## 持久化工作区（v0.2.0）
 
-持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令固定为 v0.3.0。
+持久化工作区可跨多次扫描保存用户的学科分类体系、阅读状态和分类历史。上方安装命令在发布后固定为 v0.3.1。
 
 ```powershell
 python skills/personal-library-manager/scripts/library.py init-workspace --root "D:\Books" --workspace "D:\LibraryWork"
@@ -213,3 +213,5 @@ GitHub Actions 在 Windows、Linux 和 macOS 上测试 Python 3.10 与 3.12。v0
 ## 许可证
 
 [MIT](LICENSE)。
+
+v0.3.1 合成导出性能、完整性检查及测量限制见[基准记录](benchmarks/README.md)与[发布验收清单](benchmarks/RELEASE_CHECKLIST.md)。

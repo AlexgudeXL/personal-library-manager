@@ -2,6 +2,18 @@
 
 Notable changes are recorded here. This project follows semantic versioning; pre-1.0 interfaces may evolve, with migration guidance when persisted formats change.
 
+## [Unreleased](https://github.com/AlexgudeXL/personal-library-manager/compare/v0.3.0...dev/v0.3.1)
+
+### Added (Phase 1 development)
+- A synthetic-only, isolated Obsidian publisher benchmark for 10–50,000 generated Markdown notes, with separate elapsed publication and verification times for initial, unchanged and two-note update scenarios.
+- Optional Python call-count/cumulative-time profiling, independently verified output bytes and manifest checksums, manual conflict preservation, unmanaged note protection, and workspace sentinel verification.
+- Linux baseline at three fixture sizes and smoke tests. No production runtime, export safety rule, schema, or stable installation change. Contributor Windows baseline passed at 2,003 and 20,003 synthetic notes.
+
+### Changed (Phase 2 development)
+- Validate shared managed parent directories once per publication preflight instead of resolving every note path. Continue to reject unsafe leaf links/reparse points and validate exact content hashes, with no persisted cache or change to manifest schema.
+- Prepare each directory once; recheck write destinations while retaining exclusive creation, atomic replacement, conflict preservation, and the existing single-writer requirement.
+- Add deterministic path-operation regression coverage, same-size/same-mtime edit protection, blocked parent/dangling leaf tests, and a Windows junction case. Linux paired benchmarks passed; local suite: 93 passed, one Windows-only junction test skipped (94 total). Windows synthetic repeat measurements passed on Python 3.11.2. See benchmarks/README.md for historical comparisons and limitations. Windows CI junction and same-mtime regression tests passed; release approval remains pending.
+
 ## [0.3.0](https://github.com/AlexgudeXL/personal-library-manager/releases/tag/v0.3.0) — 2026-12-16
 
 ### Added — Reading progress
